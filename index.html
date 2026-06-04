@@ -1,0 +1,3898 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyFlow - Premium Flight & Hotel Search</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Leaflet Map CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <!-- React & Babel CDN Imports -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- React Code with Babel Transpiling -->
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- Global Translations Dictionary ---
+    const TRANSLATIONS = {
+      zh: {
+        brand: 'SkyFlow 航空與飯店比價',
+        flightsTab: '搜尋機票',
+        hotelsTab: '搜尋飯店',
+        heroTitle: '探索您的下一趟旅程',
+        heroSubtitle: '在世界各地的優質航空公司與飯店中，即時搜尋、比價與訂購。',
+
+        // Search Form Tabs
+        roundTrip: '來回票',
+        oneWay: '單程票',
+        multiCity: '多城市',
+        trendLink: '票價行事曆與走勢分析',
+
+        // Search Form Labels
+        from: '出發地',
+        to: '目的地',
+        depart: '去程日期',
+        return: '回程日期',
+        travelersCabin: '旅客人數與艙等',
+        searchFlights: '搜尋航班',
+        search: '搜尋',
+        oneWayNoReturn: '單程不需回程',
+        flexibleEverywhere: '世界各地 (Everywhere)',
+
+        // Cabin Classes
+        economy: '經濟艙',
+        premiumEconomy: '豪華經濟艙',
+        business: '商務艙',
+        firstClass: '頭等艙',
+
+        // Travelers
+        adults: '成人',
+        adultsAge: '18 歲以上',
+        children: '兒童',
+        childrenAge: '2 - 11 歲',
+        infants: '嬰兒',
+        infantsAge: '2 歲以下 (不佔位)',
+        done: '完成',
+
+        // Filters
+        filters: '篩選條件',
+        clearAll: '清除全部',
+        maxPrice: '最高價格 (TWD)',
+        stops: '轉機次數',
+        nonStop: '直飛',
+        oneStop: '轉機 1 次',
+        airlines: '航空公司',
+        depTime: '去程起飛時間',
+        retTime: '回程起飛時間',
+        morning: '🌅 早上 (05:00 - 12:00)',
+        afternoon: '☀️ 中午 (12:00 - 18:00)',
+        evening: '🌙 晚上 (18:00 - 24:00)',
+
+        // Sort Tabs
+        cheapest: '最便宜',
+        best: '最熱門',
+        fastest: '最快速',
+        showingFlights: '顯示 {processed} 個航班，共 {total} 個',
+        trackPrices: '追蹤價格變動',
+        noFlightsMatch: '沒有符合篩選條件的航班',
+        tryBroadening: '請嘗試放寬價格滑桿或調整轉機/航空公司選擇。',
+
+        // Flight Card
+        totalRoundTrip: '來回票總價',
+        totalOneWay: '單程票總價',
+        selectFlight: '選擇機票',
+        quickBook: '快速訂購',
+        bookNow: '選擇訂購',
+        via: '經 {provider}',
+        detailsAndProviders: '航班詳情與供應商比價',
+        hideDetails: '收合詳情',
+        flightNo: '航班號',
+        stops0: '直飛',
+        stops1: '轉機 {stops} 次 ({layover})',
+        duration: '航程時間',
+        segmentDepart: '自 {origin} 出發',
+        segmentArrive: '抵達 {destination}',
+        segmentPlaneInfo: '{airline} • {cabin} • 舒適客機',
+        segmentLayover: '中途轉機: 於 {airport} 停留 {duration}',
+        returnFlightDetails: '回程航班詳情 ({date})',
+        providerComparison: '機票供應商比價',
+        providerPolicy: '評分: ⭐️ {rating} • {policy}',
+
+        // Amenities
+        wifi: '無線網路 (Wi-Fi)',
+        power: '插座/USB (Power)',
+        meal: '免費餐食 (Meal)',
+        pitch: '座位椅距 (Seat Pitch)',
+        freeWifi: '免費 Wi-Fi',
+        noWifi: '付費/無 Wi-Fi',
+        usbPower: '有充電插座',
+        noPower: '無充電插座',
+        hotMeal: '供應熱食餐點',
+        lightMeal: '供應輕食點心',
+        buyMeal: '付費餐食',
+
+        // Price Matrix
+        matrixTitle: '航空公司 x 轉機次數 票價矩陣 (點擊可直接篩選)',
+        stopsLabel: '轉機 / 航司',
+
+        // Price Trend Banner
+        trendLow: '🟢 價格分析：票價低於平均 (Low Price Alert)',
+        trendMedium: '🟡 價格分析：票價符合常態 (Typical Pricing)',
+        trendHigh: '🔴 價格分析：票價高於平均 (High Price Warning)',
+        trendLowDesc: '目前前往 {dest} 的最低票價為 NT${price}，低於歷史均價 NT${avg}。是預訂的好時機！',
+        trendMediumDesc: '目前前往 {dest} 的最低票價為 NT${price}，與歷史平均票價 NT${avg} 相當。',
+        trendHighDesc: '目前前往 {dest} 的最低票價為 NT${price}，高於歷史均價 NT${avg}。建議建立價格警報持續觀察。',
+        trendMultiLowDesc: '目前多城市組合最低總價為 NT${price}，低於歷史均價 NT${avg}。推薦立即訂購！',
+        trendMultiMediumDesc: '目前多城市組合最低總價為 NT${price}，符合歷史均價 NT${avg}。',
+
+        // Price Alert Modal
+        trackPriceTitle: '追蹤價格變動: {origin} ➔ {destination}',
+        currentPrice: '目前票價',
+        greatPrice: '超值低價！推薦預訂',
+        typicalPrice: '一般常態價格',
+        past2Weeks: '與過去兩週相比',
+        history14Day: '14 天價格歷史記錄',
+        subscribeAlertDesc: '訂閱此航線的價格通知，當票價下跌時我們將會寄信通知您。',
+        enterEmail: '輸入您的電子信箱',
+        createAlert: '建立價格警報',
+        alertCreated: '已成功建立價格警報！',
+        alertSuccessDesc: '當此航線票價下跌時，我們會寄信通知您至 {email}。',
+        gotIt: '確認',
+
+        // Price Calendar Modal
+        calendarTitle: '票價行事曆與走勢圖: {origin} ➔ {destination}',
+        calendarView: '行事曆檢視',
+        chartView: '走勢圖檢視',
+        cheap: '便宜',
+        moderate: '中等',
+        expensive: '昂貴',
+        dailyPriceTrend: '每日價格趨勢',
+        chartDesc: '在走勢圖上懸停可查看價格詳情。點擊長條圖可選擇該日期。',
+
+        // Booking Modal
+        bookingTitle: '經由 {provider} 預訂航班',
+        fareTierSelect: '選擇票價方案 (Select Ticket Tier)',
+        passengerInfo: '旅客英文姓名 (須與護照相同)',
+        email: '電子信箱',
+        passport: '護照號碼',
+        checkedBags: '托運行李數量 (每件 23kg)',
+        freeBagsIncluded: '您已享 {count} 件免費托運',
+        seatSelectTitle: '選擇機上座位 (Select Main Seat)',
+        seatSelectDescFlex: '您的彈性方案已包含所有選座服務。',
+        seatSelectDescStd: '標準方案包含第 3-8 排免費標準選座。第 1-2 排加長空間座位須收費 NT$4,500。',
+        seatSelectDescLight: '輕裝方案選座費用：第 1-2 排 NT$4,500，第 3-4 排 NT$1,500，第 5-8 排 NT$450。',
+        seatAvailable: '可選',
+        seatSelected: '已選',
+        seatOccupied: '已售',
+        fareBreakdown: '票價詳細明細',
+        adultFare: '成人基本票價 (x{count})',
+        childFare: '兒童基本票價 (x{count}, 75折)',
+        infantFare: '嬰兒基本票價 (x{count}, 1折)',
+        fuelSurcharge: '燃油附加費',
+        excessBaggage: '超額托運行李費',
+        seatSelectionFee: '機位選擇費用',
+        airportTaxes: '機場稅與安全維護費',
+        serviceFee: '平台開票手續費',
+        totalPrice: '總票價 (含稅與服務費)',
+        payAndBook: '安全付款與出票',
+        bookingSuccess: '訂購成功！',
+        boardingPass: '登機證 (Boarding Pass)',
+        boardingPassClass: '{tier} 艙級',
+        bookingSuccessDesc: '經由 {provider} 預訂成功。機票已寄送至 {email}。',
+        bookingCode: '訂位代號 (Booking Code)',
+        boarding: '登機時間',
+        gate: '登機門',
+        date: '日期',
+        monthJune: '2026 年 6 月',
+        confirm: '確認',
+
+        // Hotel Translations
+        hotelDestLabel: '飯店目的地',
+        checkInLabel: '入住日期',
+        checkOutLabel: '退房日期',
+        guestsRoomsLabel: '房間與人數',
+        searchHotels: '搜尋飯店',
+        hotelResultsTitle: '搜尋結果: {city} 的熱門飯店',
+        bookHotel: '預訂飯店',
+        pricePerNight: '每晚',
+        hotelStars: '{stars} 星級',
+        hotelRating: '評分: ⭐️ {rating}',
+        listView: '清單檢視',
+        mapView: '地圖檢視',
+        guestsAndRoomsCount: '{rooms} 間房, {guests} 人',
+        selectRoom: '選擇房型與預訂',
+        hotelPaid: '訂房成功！',
+        hotelSuccessDesc: '您已成功預訂 {hotel}。確認信已寄送至您的信箱。',
+
+        // Hotel Amenities
+        h_pool: '游泳池',
+        h_gym: '健身房',
+        h_wifi: '免費無線網路',
+        h_breakfast: '免費早餐',
+        h_bar: '酒吧',
+        h_laundry: '自助洗衣'
+      },
+      en: {
+        brand: 'SkyFlow Flights & Hotels',
+        flightsTab: 'Search Flights',
+        hotelsTab: 'Search Hotels',
+        heroTitle: 'Discover Your Next Journey',
+        heroSubtitle: 'Search, compare, and book flights & hotels instantly with top-tier partners around the world.',
+
+        // Search Form Tabs
+        roundTrip: 'Round Trip',
+        oneWay: 'One Way',
+        multiCity: 'Multi-City',
+        trendLink: 'Price Calendar & Chart Trends',
+
+        // Search Form Labels
+        from: 'From',
+        to: 'To',
+        depart: 'Depart',
+        return: 'Return',
+        travelersCabin: 'Travelers & Cabin',
+        searchFlights: 'Search Flights',
+        search: 'Search',
+        oneWayNoReturn: 'One Way (No Return)',
+        flexibleEverywhere: 'Everywhere',
+
+        // Cabin Classes
+        economy: 'Economy',
+        premiumEconomy: 'Premium Economy',
+        business: 'Business',
+        firstClass: 'First Class',
+
+        // Travelers
+        adults: 'Adults',
+        adultsAge: 'Age 18+',
+        children: 'Children',
+        childrenAge: 'Age 2-11',
+        infants: 'Infants',
+        infantsAge: 'Under 2 (on lap)',
+        done: 'Done',
+
+        // Filters
+        filters: 'Filters',
+        clearAll: 'Clear All',
+        maxPrice: 'Max Price (TWD)',
+        stops: 'Stops',
+        nonStop: 'Non-stop',
+        oneStop: '1 Stop',
+        airlines: 'Airlines',
+        depTime: 'Outbound Time',
+        retTime: 'Return Time',
+        morning: '🌅 Morning (05:00 - 12:00)',
+        afternoon: '☀️ Afternoon (12:00 - 18:00)',
+        evening: '🌙 Evening (18:00 - 24:00)',
+
+        // Sort Tabs
+        cheapest: 'Cheapest',
+        best: 'Best',
+        fastest: 'Fastest',
+        showingFlights: 'Showing {processed} of {total} flights',
+        trackPrices: 'Track prices',
+        noFlightsMatch: 'No Flights Match Your Filters',
+        tryBroadening: 'Try broadening your price slider or stop/airline choices.',
+
+        // Flight Card
+        totalRoundTrip: 'Round trip total',
+        totalOneWay: 'One way total',
+        selectFlight: 'Select Flight',
+        quickBook: 'Quick Book',
+        bookNow: 'Book Now',
+        via: 'via {provider}',
+        detailsAndProviders: 'Flight Details & Providers',
+        hideDetails: 'Hide Details',
+        flightNo: 'Flight No',
+        stops0: 'Direct',
+        stops1: '{stops} Stop ({layover})',
+        duration: 'Duration',
+        segmentDepart: 'Depart from {origin}',
+        segmentArrive: 'Arrive at {destination}',
+        segmentPlaneInfo: '{airline} • {cabin} • Modern Jetliner',
+        segmentLayover: 'Layover: {duration} at {airport}',
+        returnFlightDetails: 'Return Flight Details ({date})',
+        providerComparison: 'Compare Ticket Providers',
+        providerPolicy: 'Rating: ⭐️ {rating} • {policy}',
+
+        // Amenities
+        wifi: 'Wi-Fi',
+        power: 'In-seat Power',
+        meal: 'Meal Service',
+        pitch: 'Seat Pitch',
+        freeWifi: 'Free Wi-Fi',
+        noWifi: 'Paid / No Wi-Fi',
+        usbPower: 'USB & AC Outlet',
+        noPower: 'No Power Outlets',
+        hotMeal: 'Complimentary Hot Meal',
+        lightMeal: 'Snacks & Drinks',
+        buyMeal: 'Paid Meals Only',
+
+        // Price Matrix
+        matrixTitle: 'Airlines vs Stops Lowest Fare Matrix (Click to Filter)',
+        stopsLabel: 'Stops / Airline',
+
+        // Price Trend Banner
+        trendLow: '🟢 Price Analysis: Lower than average',
+        trendMedium: '🟡 Price Analysis: Typical pricing',
+        trendHigh: '🔴 Price Analysis: Higher than average',
+        trendLowDesc: 'The lowest fare to {dest} is NT${price}, which is lower than the typical average of NT${avg}. Great time to book!',
+        trendMediumDesc: 'The lowest fare to {dest} is NT${price}, which is typical for this route (average is NT${avg}).',
+        trendHighDesc: 'The lowest fare to {dest} is NT${price}, which is higher than the typical average of NT${avg}. We recommend tracking prices.',
+        trendMultiLowDesc: 'The lowest composite fare is NT${price}, which is lower than the typical average of NT${avg}. Great time to book!',
+        trendMultiMediumDesc: 'The lowest composite fare is NT${price}, which matches the typical average of NT${avg}.',
+
+        // Price Alert Modal
+        trackPriceTitle: 'Track Price Changes: {origin} ➔ {destination}',
+        currentPrice: 'Current Price',
+        greatPrice: 'Great Price to Book!',
+        typicalPrice: 'Typical Pricing',
+        past2Weeks: 'Compared to past 2 weeks',
+        history14Day: '14-Day Price History',
+        subscribeAlertDesc: 'Sign up to receive email notifications when flight prices drop on this route.',
+        enterEmail: 'Enter your email',
+        createAlert: 'Create Alert',
+        alertCreated: 'Price Alert Created!',
+        alertSuccessDesc: 'We\'ll email you at {email} when prices drop on this route.',
+        gotIt: 'Got it',
+
+        // Price Calendar Modal
+        calendarTitle: 'Price Calendar & Chart: {origin} ➔ {destination}',
+        calendarView: 'Calendar View',
+        chartView: 'Chart View',
+        cheap: 'Cheap',
+        moderate: 'Moderate',
+        expensive: 'Expensive',
+        dailyPriceTrend: 'Daily Price Trend',
+        chartDesc: 'Hover over bars to see pricing details. Click on a bar to select that date.',
+
+        // Booking Modal
+        bookingTitle: 'Book via {provider}',
+        fareTierSelect: 'Select Fare Option',
+        passengerInfo: 'Passenger Full Name (must match passport)',
+        email: 'Email Address',
+        passport: 'Passport Number',
+        checkedBags: 'Checked Baggage (23kg per bag)',
+        freeBagsIncluded: '{count} free checked bag(s) included',
+        seatSelectTitle: 'Select Cabin Seat',
+        seatSelectDescFlex: 'Your Flex option includes free selection of all cabin seats.',
+        seatSelectDescStd: 'Standard option includes free selection in rows 3-8. Premium seats in rows 1-2 cost NT$4,500.',
+        seatSelectDescLight: 'Light option seat fees: Rows 1-2 NT$4,500, Rows 3-4 NT$1,500, Rows 5-8 NT$450.',
+        seatAvailable: 'Available',
+        seatSelected: 'Selected',
+        seatOccupied: 'Occupied',
+        fareBreakdown: 'Fare Breakdown',
+        adultFare: 'Adult Base Fare (x{count})',
+        childFare: 'Child Base Fare (x{count}, 25% off)',
+        infantFare: 'Infant Base Fare (x{count}, 90% off)',
+        fuelSurcharge: 'Fuel Surcharges',
+        excessBaggage: 'Excess Baggage Fees',
+        seatSelectionFee: 'Seat Selection Fees',
+        airportTaxes: 'Airport Taxes & Security Fees',
+        serviceFee: 'Partner Service Fees',
+        totalPrice: 'Total Price (includes taxes & fees)',
+        payAndBook: 'Secure Payment & Book',
+        bookingSuccess: 'Booking Successful!',
+        boardingPass: 'Boarding Pass',
+        boardingPassClass: '{tier} Class',
+        bookingSuccessDesc: 'Booked via {provider}. Tickets have been sent to {email}.',
+        bookingCode: 'Booking Code',
+        boarding: 'Boarding',
+        gate: 'Gate',
+        date: 'Date',
+        monthJune: 'June 2026',
+        confirm: 'Confirm',
+
+        // Hotel Translations
+        hotelDestLabel: 'Hotel Destination',
+        checkInLabel: 'Check-in Date',
+        checkOutLabel: 'Check-out Date',
+        guestsRoomsLabel: 'Guests & Rooms',
+        searchHotels: 'Search Hotels',
+        hotelResultsTitle: 'Search Results: Top Hotels in {city}',
+        bookHotel: 'Book Hotel',
+        pricePerNight: '/ night',
+        hotelStars: '{stars} Stars',
+        hotelRating: 'Rating: ⭐️ {rating}',
+        listView: 'List View',
+        mapView: 'Map View',
+        guestsAndRoomsCount: '{rooms} Room(s), {guests} Guest(s)',
+        selectRoom: 'Select Room & Book',
+        hotelPaid: 'Booking Confirmed!',
+        hotelSuccessDesc: 'You have successfully booked {hotel}. A confirmation email has been sent.',
+
+        // Hotel Amenities
+        h_pool: 'Swimming Pool',
+        h_gym: 'Fitness Center',
+        h_wifi: 'Free Wi-Fi',
+        h_breakfast: 'Free Breakfast',
+        h_bar: 'Lounge Bar',
+        h_laundry: 'Self Laundry'
+      }
+    };
+
+    // --- Translation Helper Function ---
+    function t(key, lang = 'zh', replacements = {}) {
+      const dict = TRANSLATIONS[lang] || TRANSLATIONS['zh'];
+      let val = dict[key] || TRANSLATIONS['en'][key] || key;
+      if (typeof val === 'object') return val;
+
+      Object.keys(replacements).forEach(k => {
+        val = val.replace(`{${k}}`, replacements[k]);
+      });
+      return val;
+    }
+
+    // --- Static Airport Database ---
+    const AIRPORTS = [
+      { code: 'TPE', city: 'Taipei', name: 'Taiwan Taoyuan Int\'l Airport (TPE)' },
+      { code: 'NRT', city: 'Tokyo', name: 'Narita Int\'l Airport (NRT)' },
+      { code: 'JFK', city: 'New York', name: 'John F. Kennedy Int\'l Airport (JFK)' },
+      { code: 'LHR', city: 'London', name: 'London Heathrow Airport (LHR)' },
+      { code: 'SIN', city: 'Singapore', name: 'Changi Airport (SIN)' },
+      { code: 'CDG', city: 'Paris', name: 'Charles de Gaulle Airport (CDG)' },
+      { code: 'HKG', city: 'Hong Kong', name: 'Hong Kong Int\'l Airport (HKG)' },
+      { code: 'SYD', city: 'Sydney', name: 'Sydney Kingsford Smith Airport (SYD)' }
+    ];
+
+    // --- Airline Database with Visual Theme Colors ---
+    const AIRLINES = [
+      { code: 'JX', name: 'StarLux Airlines', basePriceMultiplier: 1.2, logoColor: '#bfa15f', wifi: 'free', power: 'yes', meal: 'hot', pitch: 31 },
+      { code: 'SQ', name: 'Singapore Airlines', basePriceMultiplier: 1.3, logoColor: '#e0a020', wifi: 'free', power: 'yes', meal: 'hot', pitch: 32 },
+      { code: 'JL', name: 'Japan Airlines', basePriceMultiplier: 1.15, logoColor: '#d60016', wifi: 'free', power: 'yes', meal: 'hot', pitch: 31 },
+      { code: 'BR', name: 'EVA Air', basePriceMultiplier: 1.1, logoColor: '#00854a', wifi: 'free', power: 'yes', meal: 'hot', pitch: 31 },
+      { code: 'CI', name: 'China Airlines', basePriceMultiplier: 1.0, logoColor: '#2b5ea7', wifi: 'free', power: 'yes', meal: 'hot', pitch: 31 },
+      { code: 'EK', name: 'Emirates', basePriceMultiplier: 1.4, logoColor: '#ff0000', wifi: 'free', power: 'yes', meal: 'hot', pitch: 32 }
+    ];
+
+    // --- Static Hotel Database ---
+    const HOTELS = {
+      'TPE': [
+        { id: 'h-tpe-1', name: '台北 W 飯店 (W Taipei)', stars: 5, price: 9200, rating: 4.7, area: '信義區 (Xinyi)', lat: 25.040, lng: 121.565, amenities: ['wifi', 'pool', 'gym', 'breakfast', 'bar'], img: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)' },
+        { id: 'h-tpe-2', name: '台北晶華酒店 (Regent Taipei)', stars: 5, price: 6800, rating: 4.6, area: '中山區 (Zhongshan)', lat: 25.053, lng: 121.523, amenities: ['wifi', 'pool', 'gym', 'breakfast', 'laundry'], img: 'linear-gradient(135deg, #2c3e50 0%, #3498db 100%)' },
+        { id: 'h-tpe-3', name: '和苑三井花園飯店 台北忠孝 (MGH Mitsui Garden Hotel)', stars: 4, price: 4500, rating: 4.5, area: '大安區 (Da\'an)', lat: 25.042, lng: 121.536, amenities: ['wifi', 'breakfast', 'laundry'], img: 'linear-gradient(135deg, #485563 0%, #29323c 100%)' }
+      ],
+      'NRT': [
+        { id: 'h-nrt-1', name: '東京麗思卡爾頓酒店 (The Ritz-Carlton, Tokyo)', stars: 5, price: 18500, rating: 4.8, area: '港區 六本木 (Roppongi)', lat: 35.666, lng: 139.731, amenities: ['wifi', 'pool', 'gym', 'breakfast', 'bar'], img: 'linear-gradient(135deg, #b3cdd1 0%, #9fa5a6 100%)' },
+        { id: 'h-nrt-2', name: '新宿格拉斯麗酒店 (Hotel Gracery Shinjuku)', stars: 4, price: 5200, rating: 4.4, area: '新宿區 (Shinjuku)', lat: 35.694, lng: 139.702, amenities: ['wifi', 'breakfast', 'bar', 'laundry'], img: 'linear-gradient(135deg, #2b5876 0%, #4e4376 100%)' },
+        { id: 'h-nrt-3', name: '東京巨蛋酒店 (Tokyo Dome Hotel)', stars: 4, price: 6200, rating: 4.5, area: '文京區 (Bunkyo)', lat: 35.703, lng: 139.754, amenities: ['wifi', 'pool', 'gym', 'breakfast'], img: 'linear-gradient(135deg, #134e5e 0%, #71b280 100%)' }
+      ],
+      'SIN': [
+        { id: 'h-sin-1', name: '濱海灣金沙酒店 (Marina Bay Sands)', stars: 5, price: 21500, rating: 4.8, area: '濱海灣 (Marina Bay)', lat: 1.283, lng: 103.860, amenities: ['wifi', 'pool', 'gym', 'breakfast', 'bar'], img: 'linear-gradient(135deg, #3a7bd5 0%, #3a6073 100%)' },
+        { id: 'h-sin-2', name: '新加坡卡爾登酒店 (Carlton Hotel Singapore)', stars: 4, price: 6100, rating: 4.4, area: '市政廳 (City Hall)', lat: 1.296, lng: 103.852, amenities: ['wifi', 'pool', 'gym', 'breakfast', 'laundry'], img: 'linear-gradient(135deg, #654ea3 0%, #eaafc8 100%)' },
+        { id: 'h-sin-3', name: '老闆酒店 (Hotel Boss)', stars: 3, price: 3200, rating: 4.1, area: '勞明達 (Lavender)', lat: 1.306, lng: 103.861, amenities: ['wifi', 'pool', 'gym', 'laundry'], img: 'linear-gradient(135deg, #517fa4 0%, #243949 100%)' }
+      ],
+      'JFK': [
+        { id: 'h-jfk-1', name: '廣場飯店 (The Plaza Hotel)', stars: 5, price: 26000, rating: 4.7, area: '曼哈頓 中城 (Midtown)', lat: 40.764, lng: -73.974, amenities: ['wifi', 'gym', 'breakfast', 'bar'], img: 'linear-gradient(135deg, #e65c00 0%, #F9D423 100%)' },
+        { id: 'h-jfk-2', name: '紐約阿羅諾曼德酒店 (Arlo NoMad)', stars: 4, price: 7900, rating: 4.3, area: '曼哈頓 中城 (Midtown)', lat: 40.745, lng: -73.985, amenities: ['wifi', 'bar', 'laundry'], img: 'linear-gradient(135deg, #56ab2f 0%, #a8ff78 100%)' }
+      ],
+      'LHR': [
+        { id: 'h-lhr-1', name: '倫敦麗思酒店 (The Ritz London)', stars: 5, price: 24000, rating: 4.8, area: '西敏市 (Westminster)', lat: 51.507, lng: -0.141, amenities: ['wifi', 'gym', 'breakfast', 'bar'], img: 'linear-gradient(135deg, #00c6ff 0%, #0072ff 100%)' },
+        { id: 'h-lhr-2', name: '倫敦斯特蘭德宮酒店 (Strand Palace Hotel)', stars: 4, price: 6800, rating: 4.2, area: '科芬園 (Covent Garden)', lat: 51.511, lng: -0.121, amenities: ['wifi', 'breakfast', 'bar', 'laundry'], img: 'linear-gradient(135deg, #70e1f5 0%, #ffd194 100%)' }
+      ]
+    };
+
+    const CITY_CENTERS = {
+      'TPE': [25.04, 121.54],
+      'NRT': [35.69, 139.72],
+      'SIN': [1.30, 103.85],
+      'JFK': [40.75, -73.98],
+      'LHR': [51.51, -0.13],
+      'CDG': [48.86, 2.35],
+      'HKG': [22.30, 114.17],
+      'SYD': [-33.86, 151.20]
+    };
+
+    function getHotelsForCity(city) {
+      if (HOTELS[city]) return HOTELS[city];
+      const match = AIRPORTS.find(a => a.code === city);
+      const namePrefix = match ? match.city : city;
+      return [
+        { id: `h-${city}-1`, name: `${namePrefix} 尊榮大飯店 (${namePrefix} Grand Hotel)`, stars: 5, price: 7500, rating: 4.5, area: '市中心 (Downtown)', lat: CITY_CENTERS[city]?.[0] || 25.04, lng: CITY_CENTERS[city]?.[1] || 121.54, amenities: ['wifi', 'pool', 'gym', 'breakfast'], img: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)' },
+        { id: `h-${city}-2`, name: `${namePrefix} 精品商旅 (${namePrefix} Boutique Hotel)`, stars: 4, price: 3800, rating: 4.2, area: '精華區 (Premium District)', lat: (CITY_CENTERS[city]?.[0] || 25.04) + 0.01, lng: (CITY_CENTERS[city]?.[1] || 121.54) - 0.01, amenities: ['wifi', 'breakfast', 'laundry'], img: 'linear-gradient(135deg, #2b5876 0%, #4e4376 100%)' }
+      ];
+    }
+
+    // --- Inline SVGs for Clean, Standalone Icons ---
+    const Icons = {
+      Plane: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L14 19v-5.5l8 2.5z" />
+        </svg>
+      ),
+      Hotel: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <path d="M3 21V9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12M3 11h18M10 16h4M7 16h0M17 16h0" />
+        </svg>
+      ),
+      Globe: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="2" y1="12" x2="22" y2="12" />
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </svg>
+      ),
+      Wifi: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" />
+        </svg>
+      ),
+      Power: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10" />
+        </svg>
+      ),
+      Meal: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M12 2v14M7 2v7a5 5 0 0 0 10 0V2" />
+        </svg>
+      ),
+      Seat: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M19 18v3M5 18v3M5 10v4a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-4M8 2h8a2 2 0 0 1 2 2v4H6V4a2 2 0 0 1 2-2z" />
+        </svg>
+      ),
+      Calendar: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+      ),
+      User: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      ),
+      Swap: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <path d="M7 16V4M7 4L3 8M7 4L11 8M17 8v12M17 20l4-4M17 20l-4-4" />
+        </svg>
+      ),
+      ChevronDown: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      ),
+      Search: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+      ),
+      Sun: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <circle cx="12" cy="12" r="5" />
+          <line x1="12" y1="1" x2="12" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="23" />
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+          <line x1="1" y1="12" x2="3" y2="12" />
+          <line x1="21" y1="12" x2="23" y2="12" />
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+        </svg>
+      ),
+      Moon: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      ),
+      Check: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      ),
+      Ticket: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <path d="M8 3H4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2 2 2 0 0 1 0 4 2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h4M16 3h4a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 2 2 0 0 0 0 4 2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-4" />
+          <line x1="12" y1="3" x2="12" y2="21" strokeDasharray="4 4" />
+        </svg>
+      ),
+      Close: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      )
+    };
+
+    // --- Predefined Realistic Base Prices in TWD ---
+    const ROUTE_PRICES = {
+      'TPE-NRT': 9500,
+      'TPE-SIN': 7800,
+      'TPE-HKG': 4500,
+      'TPE-JFK': 28000,
+      'TPE-LHR': 24000,
+      'TPE-CDG': 23000,
+      'TPE-SYD': 16000,
+      'NRT-JFK': 32000,
+      'NRT-LHR': 29000,
+      'NRT-CDG': 28000,
+      'NRT-SIN': 11000,
+      'NRT-HKG': 6500,
+      'NRT-SYD': 21000,
+      'SIN-JFK': 36000,
+      'SIN-LHR': 31000,
+      'SIN-CDG': 30000,
+      'SIN-HKG': 5500,
+      'SIN-SYD': 13000,
+      'HKG-JFK': 33000,
+      'HKG-LHR': 28000,
+      'HKG-CDG': 27000,
+      'HKG-SYD': 15000,
+    };
+
+    function getActualBasePrice(origin, destination) {
+      if (!origin || !destination) return 6000;
+      const key1 = `${origin}-${destination}`;
+      const key2 = `${destination}-${origin}`;
+      if (ROUTE_PRICES[key1]) return ROUTE_PRICES[key1];
+      if (ROUTE_PRICES[key2]) return ROUTE_PRICES[key2];
+
+      const charCodeSum = Math.abs(origin.charCodeAt(0) + (origin.charCodeAt(1) || 0) - destination.charCodeAt(0) - (destination.charCodeAt(1) || 0));
+      const distanceMult = (charCodeSum % 5) + 1.5;
+      return Math.round(6000 * distanceMult);
+    }
+
+    // --- Mock Flight Data Generator ---
+    // Generates a semi-deterministic set of flight results based on inputs and dates
+    function generateFlights(origin, destination, departureDate, returnDate, tripType, cabinClass = 'Economy') {
+      if (!origin || !destination) return [];
+
+      // Compute a basic distance index from letters to vary prices/durations
+      const distanceCode = Math.abs(origin.charCodeAt(0) + origin.charCodeAt(1) - destination.charCodeAt(0) - destination.charCodeAt(1));
+      const distanceMultiplier = (distanceCode % 5) + 1.2; // values from 1.2 to 5.2
+      const durationHours = Math.round(distanceMultiplier * 2.5); // 3 to 13 hours
+
+      // Class multiplier
+      let classMultiplier = 1.0;
+      if (cabinClass === 'Premium Economy') classMultiplier = 1.5;
+      if (cabinClass === 'Business') classMultiplier = 3.0;
+      if (cabinClass === 'First Class') classMultiplier = 5.0;
+
+      const seed = origin.charCodeAt(0) + destination.charCodeAt(1);
+      const list = [];
+      const routeBasePrice = getActualBasePrice(origin, destination);
+
+      for (let i = 0; i < 7; i++) {
+        const airlineIndex = (seed + i) % AIRLINES.length;
+        const airline = AIRLINES[airlineIndex];
+
+        // Flight numbers
+        const flightNoOut = `${airline.code}${Math.floor(100 + ((seed * (i + 1)) % 900))}`;
+        const flightNoReturn = `${airline.code}${Math.floor(101 + ((seed * (i + 2)) % 900))}`;
+
+        // Base Pricing details (in TWD)
+        const basePrice = Math.round(routeBasePrice * airline.basePriceMultiplier * classMultiplier + (i * 1200 - 3000));
+        const price = tripType === 'round' ? Math.round(basePrice * 1.8) : basePrice;
+
+        // Times
+        const departHour = (7 + i * 3) % 24;
+        const departMinute = (i * 15) % 60;
+        const departTimeStr = `${String(departHour).padStart(2, '0')}:${String(departMinute).padStart(2, '0')}`;
+
+        const arriveHour = (departHour + durationHours) % 24;
+        const arriveMinute = (departMinute + 45) % 60;
+        const arriveTimeStr = `${String(arriveHour).padStart(2, '0')}:${String(arriveMinute).padStart(2, '0')}`;
+
+        const isNextDay = (departHour + durationHours) >= 24;
+
+        // Return trip departure time
+        const returnDepartHour = (departHour + 4) % 24;
+        const returnDepartTimeStr = `${String(returnDepartHour).padStart(2, '0')}:${String(departMinute).padStart(2, '0')}`;
+
+        // Layovers (stops)
+        const stops = (durationHours > 5 && i % 3 !== 0) ? 1 : 0;
+        let layovers = [];
+        if (stops === 1) {
+          const codes = ['HKG', 'SIN', 'NRT'];
+          const layoverCode = codes.filter(c => c !== origin && c !== destination)[0] || 'HKG';
+          layovers.push({
+            airport: layoverCode,
+            duration: '1h 45m'
+          });
+        }
+
+        list.push({
+          id: `FL-${origin}-${destination}-${i}`,
+          airline: airline,
+          flightNo: flightNoOut,
+          returnFlightNo: flightNoReturn,
+          origin: origin,
+          destination: destination,
+          departureTime: departTimeStr,
+          arrivalTime: arriveTimeStr,
+          returnDepartureTime: returnDepartTimeStr,
+          duration: `${durationHours}h 45m`,
+          durationMinutes: durationHours * 60 + 45,
+          isNextDay: isNextDay,
+          stops: stops,
+          layovers: layovers,
+          price: price,
+          cabinClass: cabinClass
+        });
+      }
+
+      return list;
+    }
+
+    // --- Multi-City Flight Itineraries Generator ---
+    function generateMultiCityItineraries(legs, cabinClass = 'Economy') {
+      if (!legs || legs.length === 0) return [];
+
+      const legFlights = legs.map((leg) => {
+        return generateFlights(leg.origin, leg.destination, leg.departDate, null, 'one', cabinClass);
+      });
+
+      const list = [];
+      const length = Math.min(...legFlights.map(lf => lf.length));
+
+      for (let i = 0; i < length; i++) {
+        const segments = legFlights.map(lf => lf[i]);
+        const basePriceSum = segments.reduce((sum, s) => sum + s.price, 0);
+        // Apply 10% consolidated pricing package discount
+        const price = Math.round(basePriceSum * 0.9);
+
+        list.push({
+          id: `FL-multi-${i}`,
+          isMultiCity: true,
+          segments: segments,
+          price: price,
+          cabinClass: cabinClass
+        });
+      }
+      return list;
+    }
+
+    // --- Header & Navbar Component ---
+    function Navbar({ theme, onToggleTheme, lang, onToggleLang }) {
+      return (
+        <header className="navbar">
+          <div className="nav-brand" onClick={() => window.location.reload()}>
+            <Icons.Plane />
+            <span>{t('brand', lang)}</span>
+          </div>
+          <div className="nav-actions" style={{ display: 'flex', gap: '0.75rem' }}>
+            <button
+              className="theme-toggle-btn"
+              onClick={onToggleLang}
+              title="Toggle Language / 切換語言"
+              style={{ display: 'flex', gap: '0.35rem', width: 'auto', padding: '0 0.75rem', fontSize: '0.85rem', fontWeight: 700 }}
+            >
+              <Icons.Globe />
+              <span>{lang === 'zh' ? 'EN' : '中文'}</span>
+            </button>
+            <button className="theme-toggle-btn" onClick={onToggleTheme} title="Toggle Theme" aria-label="Toggle Theme">
+              {theme === 'light' ? <Icons.Moon /> : <Icons.Sun />}
+            </button>
+          </div>
+        </header>
+      );
+    }
+
+    // --- Autocomplete Input Component ---
+    function AirportSelector({ label, value, onChange, placeholder, icon, lang = 'zh' }) {
+      const [isOpen, setIsOpen] = useState(false);
+      const [searchTerm, setSearchTerm] = useState('');
+
+      // Get display label (City + Code)
+      const displayValue = useMemo(() => {
+        if (value === 'ANY') return t('flexibleEverywhere', lang);
+        const match = AIRPORTS.find(a => a.code === value);
+        return match ? `${lang === 'zh' && match.city === 'Taipei' ? '台北' : match.city} (${match.code})` : '';
+      }, [value, lang]);
+
+      // Filters list based on inputs
+      const filteredAirports = useMemo(() => {
+        let baseList = [...AIRPORTS];
+        if (label === t('to', lang) || label === 'To' || label === 'To (目的地)') {
+          baseList = [{ code: 'ANY', city: 'Everywhere', name: t('flexibleEverywhere', lang) }, ...baseList];
+        }
+        if (!searchTerm) return baseList;
+        const lower = searchTerm.toLowerCase();
+        return baseList.filter(
+          a => a.city.toLowerCase().includes(lower) ||
+            a.code.toLowerCase().includes(lower) ||
+            a.name.toLowerCase().includes(lower)
+        );
+      }, [searchTerm, label, lang]);
+
+      // Close dropdown if user clicks outside
+      useEffect(() => {
+        const handleClick = (e) => {
+          if (!e.target.closest(`.select-wrapper-${label.replace(/[^a-zA-Z0-9]/g, '')}`)) {
+            setIsOpen(false);
+          }
+        };
+        document.addEventListener('click', handleClick);
+        return () => document.removeEventListener('click', handleClick);
+      }, [label]);
+
+      return (
+        <div className={`search-input-group select-wrapper-${label.replace(/[^a-zA-Z0-9]/g, '')}`}>
+          <label>{label}</label>
+          <div className="input-with-icon">
+            {icon}
+            <input
+              type="text"
+              placeholder={placeholder}
+              value={isOpen ? searchTerm : displayValue}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                if (!isOpen) setIsOpen(true);
+              }}
+              onFocus={() => {
+                setSearchTerm('');
+                setIsOpen(true);
+              }}
+            />
+          </div>
+          {isOpen && (
+            <div className="autocomplete-dropdown">
+              {filteredAirports.length > 0 ? (
+                filteredAirports.map(airport => (
+                  <div
+                    key={airport.code}
+                    className="autocomplete-item"
+                    onClick={() => {
+                      onChange(airport.code);
+                      setIsOpen(false);
+                    }}
+                  >
+                    <div className="airport-info">
+                      <span className="airport-city">{airport.city}</span>
+                      <span className="airport-name">{airport.name}</span>
+                    </div>
+                    <span className="airport-code">{airport.code}</span>
+                  </div>
+                ))
+              ) : (
+                <div style={{ padding: '1rem', textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                  No airports found
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // --- Passenger and Cabin Class Popover Selector ---
+    function PassengerCabinSelector({ adults, setAdults, children, setChildren, infants, setInfants, cabinClass, setCabinClass, lang = 'zh' }) {
+      const [isOpen, setIsOpen] = useState(false);
+
+      const totalTravelers = adults + children + infants;
+      const cabinLabel = cabinClass === 'Economy' ? t('economy', lang) :
+        cabinClass === 'Premium Economy' ? t('premiumEconomy', lang) :
+          cabinClass === 'Business' ? t('business', lang) : t('firstClass', lang);
+
+      const displayLabel = `${totalTravelers} ${lang === 'zh' ? '位旅客' : 'traveler(s)'}, ${cabinLabel}`;
+
+      useEffect(() => {
+        const handleClick = (e) => {
+          if (!e.target.closest('.passenger-cabin-wrapper')) {
+            setIsOpen(false);
+          }
+        };
+        document.addEventListener('click', handleClick);
+        return () => document.removeEventListener('click', handleClick);
+      }, []);
+
+      return (
+        <div className="search-input-group passenger-cabin-wrapper">
+          <label>{t('travelersCabin', lang)}</label>
+          <div className="input-with-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" style={{ position: 'absolute', left: '0.85rem', zIndex: 1 }}>
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <button
+              type="button"
+              className="passenger-cabin-trigger"
+              onClick={() => setIsOpen(!isOpen)}
+            >
+              <span>{displayLabel}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginLeft: 'auto', stroke: 'var(--text-muted)' }}>
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </div>
+
+          {isOpen && (
+            <div className="passenger-cabin-dropdown">
+              <div className="passenger-section">
+                <div className="passenger-row">
+                  <div className="passenger-info">
+                    <span className="passenger-type">{t('adults', lang)}</span>
+                    <span className="passenger-desc">{t('adultsAge', lang)}</span>
+                  </div>
+                  <div className="counter-controls">
+                    <button
+                      type="button"
+                      disabled={adults <= 1}
+                      onClick={() => setAdults(adults - 1)}
+                    >-</button>
+                    <span>{adults}</span>
+                    <button
+                      type="button"
+                      disabled={adults >= 9}
+                      onClick={() => setAdults(adults + 1)}
+                    >+</button>
+                  </div>
+                </div>
+
+                <div className="passenger-row">
+                  <div className="passenger-info">
+                    <span className="passenger-type">{t('children', lang)}</span>
+                    <span className="passenger-desc">{t('childrenAge', lang)}</span>
+                  </div>
+                  <div className="counter-controls">
+                    <button
+                      type="button"
+                      disabled={children <= 0}
+                      onClick={() => setChildren(children - 1)}
+                    >-</button>
+                    <span>{children}</span>
+                    <button
+                      type="button"
+                      disabled={children >= 9}
+                      onClick={() => setChildren(children + 1)}
+                    >+</button>
+                  </div>
+                </div>
+
+                <div className="passenger-row">
+                  <div className="passenger-info">
+                    <span className="passenger-type">{t('infants', lang)}</span>
+                    <span className="passenger-desc">{t('infantsAge', lang)}</span>
+                  </div>
+                  <div className="counter-controls">
+                    <button
+                      type="button"
+                      disabled={infants <= 0}
+                      onClick={() => setInfants(infants - 1)}
+                    >-</button>
+                    <span>{infants}</span>
+                    <button
+                      type="button"
+                      disabled={infants >= adults}
+                      onClick={() => setInfants(infants + 1)}
+                    >+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="cabin-section">
+                <span className="section-title">{lang === 'zh' ? '艙等' : 'Cabin Class'}</span>
+                <div className="cabin-options">
+                  {[
+                    { key: 'Economy', name: t('economy', lang) },
+                    { key: 'Premium Economy', name: t('premiumEconomy', lang) },
+                    { key: 'Business', name: t('business', lang) },
+                    { key: 'First Class', name: t('firstClass', lang) }
+                  ].map(cls => (
+                    <label key={cls.key} className="cabin-radio-label">
+                      <input
+                        type="radio"
+                        name="cabinClassRadio"
+                        checked={cabinClass === cls.key}
+                        onChange={() => setCabinClass(cls.key)}
+                      />
+                      <span>{cls.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="passenger-cabin-done"
+                onClick={() => setIsOpen(false)}
+              >
+                {t('done', lang)}
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // --- Custom Inline Date Picker with Price Indicators ---
+    function CustomDatePicker({ label, value, onChange, minDate, origin, destination, required, lang = 'zh' }) {
+      const [isOpen, setIsOpen] = useState(false);
+      const [currentYear, setCurrentYear] = useState(2026);
+      const [currentMonth, setCurrentMonth] = useState(5); // June (0-indexed)
+
+      const wrapperRef = React.useRef(null);
+
+      useEffect(() => {
+        const handleClick = (e) => {
+          if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+            setIsOpen(false);
+          }
+        };
+        document.addEventListener('mousedown', handleClick);
+        return () => document.removeEventListener('mousedown', handleClick);
+      }, []);
+
+      useEffect(() => {
+        if (value) {
+          const d = new Date(value);
+          if (!isNaN(d.getTime())) {
+            setCurrentYear(d.getFullYear());
+            setCurrentMonth(d.getMonth());
+          }
+        }
+      }, [value]);
+
+      const monthName = useMemo(() => {
+        const date = new Date(currentYear, currentMonth, 1);
+        return date.toLocaleString(lang === 'zh' ? 'zh-TW' : 'en-US', { month: 'long', year: 'numeric' });
+      }, [currentYear, currentMonth, lang]);
+
+      const daysInMonth = useMemo(() => {
+        return new Date(currentYear, currentMonth + 1, 0).getDate();
+      }, [currentYear, currentMonth]);
+
+      const startPadding = useMemo(() => {
+        const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+        return firstDay === 0 ? 6 : firstDay - 1; // Align Mon-Sun
+      }, [currentYear, currentMonth]);
+
+      const datePrices = useMemo(() => {
+        const prices = {};
+        const basePriceVal = getActualBasePrice(origin, destination);
+        const seed = (origin?.charCodeAt(0) || 84) + (destination?.charCodeAt(0) || 80);
+        for (let day = 1; day <= 31; day++) {
+          const variance = -15 + ((seed * day + currentMonth * 17) % 41); // -15% to +25%
+          const price = Math.round(basePriceVal * (1 + variance / 100));
+          prices[day] = price;
+        }
+        return prices;
+      }, [origin, destination, currentMonth]);
+
+      const handlePrevMonth = () => {
+        if (currentMonth === 0) {
+          setCurrentMonth(11);
+          setCurrentYear(currentYear - 1);
+        } else {
+          setCurrentMonth(currentMonth - 1);
+        }
+      };
+
+      const handleNextMonth = () => {
+        if (currentMonth === 11) {
+          setCurrentMonth(0);
+          setCurrentYear(currentYear + 1);
+        } else {
+          setCurrentMonth(currentMonth + 1);
+        }
+      };
+
+      const handleSelectDay = (day) => {
+        const formattedDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        onChange(formattedDate);
+        setIsOpen(false);
+      };
+
+      const displayValue = useMemo(() => {
+        if (!value) return '';
+        const d = new Date(value);
+        if (isNaN(d.getTime())) return value;
+        return d.toLocaleDateString(lang === 'zh' ? 'zh-TW' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      }, [value, lang]);
+
+      const cells = [];
+      for (let i = 0; i < startPadding; i++) {
+        cells.push(<div key={`pad-${i}`} className="dp-day-cell empty"></div>);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const isTodayOrAfter = minDate ? new Date(dateStr) >= new Date(minDate) : true;
+        const isSelected = value === dateStr;
+        const price = datePrices[day];
+        const basePriceVal = getActualBasePrice(origin, destination);
+
+        let priceClass = 'cheap';
+        if (price > basePriceVal * 1.1) priceClass = 'expensive';
+        else if (price > basePriceVal * 0.95) priceClass = 'moderate';
+
+        cells.push(
+          <div
+            key={`day-${day}`}
+            className={`dp-day-cell ${!isTodayOrAfter ? 'disabled' : ''} ${isSelected ? 'selected' : ''}`}
+            onClick={() => isTodayOrAfter && handleSelectDay(day)}
+          >
+            <span>{day}</span>
+            {isTodayOrAfter && <span className={`dp-day-price ${priceClass}`}>NT${price.toLocaleString()}</span>}
+          </div>
+        );
+      }
+
+      return (
+        <div className="custom-date-picker-wrapper" ref={wrapperRef}>
+          <label>{label}</label>
+          <button
+            type="button"
+            className={`date-picker-trigger ${isOpen ? 'active' : ''}`}
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            <span>{displayValue || (lang === 'zh' ? '選擇日期' : 'Select Date')}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" style={{ stroke: 'var(--text-muted)' }}>
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </button>
+
+          {isOpen && (
+            <div className="date-picker-dropdown">
+              <div className="dp-header">
+                <button type="button" className="dp-nav-btn" onClick={handlePrevMonth}>&lt;</button>
+                <span className="dp-month-title">{monthName}</span>
+                <button type="button" className="dp-nav-btn" onClick={handleNextMonth}>&gt;</button>
+              </div>
+
+              <div className="dp-weekdays">
+                {(lang === 'zh' ? ['一', '二', '三', '四', '五', '六', '日'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']).map((wd, idx) => <span key={idx}>{wd}</span>)}
+              </div>
+
+              <div className="dp-days-grid">
+                {cells}
+              </div>
+
+              <div className="dp-legend">
+                <span style={{ color: 'var(--success)' }}>● {t('cheap', lang)}</span>
+                <span style={{ color: 'var(--warning)' }}>● {t('moderate', lang)}</span>
+                <span style={{ color: 'var(--danger)' }}>● {t('expensive', lang)}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // --- Search Widget Component ---
+    function SearchForm({ searchState, setOuterSearch, onSearchSubmit, onOpenCalendar, lang = 'zh' }) {
+      const [tripType, setTripType] = useState('round');
+      const [origin, setOrigin] = useState('TPE');
+      const [destination, setDestination] = useState('NRT');
+      const [departDate, setDepartDate] = useState('2026-06-10');
+      const [returnDate, setReturnDate] = useState('2026-06-17');
+      const [adults, setAdults] = useState(1);
+      const [children, setChildren] = useState(0);
+      const [infants, setInfants] = useState(0);
+      const [cabinClass, setCabinClass] = useState('Economy');
+
+      // Multi-City specific state
+      const [legs, setLegs] = useState([
+        { origin: 'TPE', destination: 'NRT', departDate: '2026-06-10' },
+        { origin: 'NRT', destination: 'JFK', departDate: '2026-06-15' }
+      ]);
+
+      const handleAddLeg = () => {
+        if (legs.length >= 3) return;
+        const lastLeg = legs[legs.length - 1];
+        const defaults = ['SIN', 'LHR', 'CDG'];
+        const nextDest = defaults.find(d => d !== lastLeg.destination && d !== lastLeg.origin) || 'SIN';
+
+        const dObj = new Date(lastLeg.departDate);
+        dObj.setDate(dObj.getDate() + 5);
+        const nextDate = dObj.toISOString().split('T')[0];
+
+        setLegs([
+          ...legs,
+          { origin: lastLeg.destination, destination: nextDest, departDate: nextDate }
+        ]);
+      };
+
+      const handleRemoveLeg = (idx) => {
+        if (legs.length <= 2) return;
+        setLegs(legs.filter((_, i) => i !== idx));
+      };
+
+      const handleUpdateLeg = (idx, field, val) => {
+        const updated = [...legs];
+        updated[idx][field] = val;
+        if (field === 'destination' && idx < legs.length - 1) {
+          updated[idx + 1].origin = val;
+        }
+        setLegs(updated);
+      };
+
+      const handleSwap = () => {
+        const temp = origin;
+        setOrigin(destination);
+        setDestination(temp);
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (tripType !== 'multi') {
+          if (origin === destination) {
+            alert(lang === 'zh' ? "出發地與目的地機場不能相同。" : "Origin and destination airports cannot be the same.");
+            return;
+          }
+          const searchObj = { tripType, origin, destination, departDate, returnDate, adults, children, infants, cabinClass };
+          setOuterSearch(searchObj);
+          onSearchSubmit(searchObj);
+        } else {
+          for (let i = 0; i < legs.length; i++) {
+            if (legs[i].origin === legs[i].destination) {
+              alert(lang === 'zh' ? `第 ${i + 1} 段航程：出發地與目的地機場不能相同。` : `Segment ${i + 1}: Origin and destination airports cannot be the same.`);
+              return;
+            }
+          }
+          const searchObj = { tripType, legs, adults, children, infants, cabinClass };
+          setOuterSearch(searchObj);
+          onSearchSubmit(searchObj);
+        }
+      };
+
+      useEffect(() => {
+        if (searchState) {
+          setTripType(searchState.tripType);
+          if (searchState.tripType !== 'multi') {
+            setOrigin(searchState.origin || 'TPE');
+            setDestination(searchState.destination || 'NRT');
+            setDepartDate(searchState.departDate || '2026-06-10');
+            setReturnDate(searchState.returnDate || '2026-06-17');
+          } else if (searchState.legs) {
+            setLegs(searchState.legs);
+          }
+          setAdults(searchState.adults || 1);
+          setChildren(searchState.children || 0);
+          setInfants(searchState.infants || 0);
+          setCabinClass(searchState.cabinClass || 'Economy');
+        }
+      }, [searchState]);
+
+      return (
+        <div className="search-card">
+          <div className="trip-type-tabs">
+            <button
+              type="button"
+              className={`tab-btn ${tripType === 'round' ? 'active' : ''}`}
+              onClick={() => setTripType('round')}
+            >
+              {t('roundTrip', lang)}
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${tripType === 'one' ? 'active' : ''}`}
+              onClick={() => setTripType('one')}
+            >
+              {t('oneWay', lang)}
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${tripType === 'multi' ? 'active' : ''}`}
+              onClick={() => setTripType('multi')}
+            >
+              {t('multiCity', lang)}
+            </button>
+
+            {tripType !== 'multi' && (
+              <button
+                type="button"
+                className="flexible-dates-link"
+                onClick={() => onOpenCalendar(origin, destination)}
+                style={{ marginLeft: 'auto', background: 'none', border: 'none', display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem', color: 'var(--primary)' }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ stroke: 'var(--primary)' }}>
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                <span>{t('trendLink', lang)}</span>
+              </button>
+            )}
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            {tripType === 'multi' ? (
+              <div className="multi-city-container">
+                {legs.map((leg, index) => (
+                  <div key={index} className="multi-city-leg-row">
+                    <span className="multi-city-leg-title">{lang === 'zh' ? `第 ${index + 1} 段航段` : `Segment ${index + 1}`}</span>
+
+                    <AirportSelector
+                      label={t('from', lang)}
+                      value={leg.origin}
+                      lang={lang}
+                      onChange={(val) => handleUpdateLeg(index, 'origin', val)}
+                      placeholder={lang === 'zh' ? "請選擇出發地" : "Select Origin"}
+                      icon={<Icons.Plane />}
+                    />
+
+                    <AirportSelector
+                      label={t('to', lang)}
+                      value={leg.destination}
+                      lang={lang}
+                      onChange={(val) => handleUpdateLeg(index, 'destination', val)}
+                      placeholder={lang === 'zh' ? "請選擇目的地" : "Select Destination"}
+                      icon={<Icons.Plane />}
+                    />
+
+                    <CustomDatePicker
+                      label={t('depart', lang)}
+                      value={leg.departDate}
+                      minDate={index > 0 ? legs[index - 1].departDate : '2026-06-03'}
+                      origin={leg.origin}
+                      destination={leg.destination}
+                      lang={lang}
+                      onChange={(val) => handleUpdateLeg(index, 'departDate', val)}
+                    />
+
+                    {legs.length > 2 ? (
+                      <button
+                        type="button"
+                        className="remove-leg-btn"
+                        onClick={() => handleRemoveLeg(index)}
+                        title={lang === 'zh' ? "刪除此段" : "Remove Segment"}
+                      >
+                        <Icons.Close />
+                      </button>
+                    ) : (
+                      <div></div>
+                    )}
+                  </div>
+                ))}
+
+                <div className="multi-city-footer">
+                  {legs.length < 3 && (
+                    <button type="button" className="add-leg-btn" onClick={handleAddLeg}>
+                      {lang === 'zh' ? '+ 新增航段' : '+ Add Segment'}
+                    </button>
+                  )}
+
+                  <div style={{ display: 'flex', gap: '1rem', marginLeft: 'auto', alignItems: 'end' }}>
+                    <PassengerCabinSelector
+                      adults={adults}
+                      setAdults={setAdults}
+                      children={children}
+                      setChildren={setChildren}
+                      infants={infants}
+                      setInfants={setInfants}
+                      cabinClass={cabinClass}
+                      setCabinClass={setCabinClass}
+                      lang={lang}
+                    />
+
+                    <button type="submit" className="search-btn" style={{ minWidth: '150px' }}>
+                      <Icons.Search />
+                      <span>{t('searchFlights', lang)}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="search-form-grid">
+                <AirportSelector
+                  label={t('from', lang)}
+                  value={origin}
+                  lang={lang}
+                  onChange={setOrigin}
+                  placeholder={lang === 'zh' ? "出發機場" : "Origin Airport"}
+                  icon={<Icons.Plane />}
+                />
+
+                <div className="swap-btn-container">
+                  <button
+                    type="button"
+                    className="swap-btn"
+                    onClick={handleSwap}
+                    title="Swap Locations"
+                    aria-label="Swap Locations"
+                  >
+                    <Icons.Swap />
+                  </button>
+                </div>
+
+                <AirportSelector
+                  label={t('to', lang)}
+                  value={destination}
+                  lang={lang}
+                  onChange={setDestination}
+                  placeholder={lang === 'zh' ? "目的地機場" : "Destination Airport"}
+                  icon={<Icons.Plane />}
+                />
+
+                <CustomDatePicker
+                  label={t('depart', lang)}
+                  value={departDate}
+                  minDate="2026-06-03"
+                  origin={origin}
+                  destination={destination}
+                  lang={lang}
+                  onChange={(val) => {
+                    setDepartDate(val);
+                    if (new Date(returnDate) < new Date(val)) {
+                      setReturnDate(val);
+                    }
+                  }}
+                />
+
+                {tripType === 'round' ? (
+                  <CustomDatePicker
+                    label={t('return', lang)}
+                    value={returnDate}
+                    minDate={departDate}
+                    origin={destination}
+                    destination={origin}
+                    lang={lang}
+                    onChange={(val) => setReturnDate(val)}
+                  />
+                ) : (
+                  <div className="search-input-group" style={{ opacity: 0.4, pointerEvents: 'none' }}>
+                    <label>{t('return', lang)}</label>
+                    <div className="input-with-icon">
+                      <Icons.Calendar />
+                      <input type="text" value={t('oneWayNoReturn', lang)} readOnly />
+                    </div>
+                  </div>
+                )}
+
+                <PassengerCabinSelector
+                  adults={adults}
+                  setAdults={setAdults}
+                  children={children}
+                  setChildren={setChildren}
+                  infants={infants}
+                  setInfants={setInfants}
+                  cabinClass={cabinClass}
+                  setCabinClass={setCabinClass}
+                  lang={lang}
+                />
+
+                <div className="search-input-group">
+                  <label>&nbsp;</label>
+                  <button type="submit" className="search-btn">
+                    <Icons.Search />
+                    <span>{t('search', lang)}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </form>
+        </div>
+      );
+    }
+
+    // --- Sidebar Filters Component ---
+    function FilterSidebar({
+      maxPriceLimit,
+      priceRange,
+      setPriceRange,
+      selectedStops,
+      setSelectedStops,
+      selectedAirlines,
+      setSelectedAirlines,
+      depTimeFilter = [],
+      setDepTimeFilter = () => { },
+      retTimeFilter = [],
+      setRetTimeFilter = () => { },
+      tripType,
+      onClearAll,
+      lang = 'zh'
+    }) {
+      const handleStopChange = (stopVal) => {
+        if (selectedStops.includes(stopVal)) {
+          setSelectedStops(selectedStops.filter(s => s !== stopVal));
+        } else {
+          setSelectedStops([...selectedStops, stopVal]);
+        }
+      };
+
+      const handleAirlineChange = (airlineCode) => {
+        if (selectedAirlines.includes(airlineCode)) {
+          setSelectedAirlines(selectedAirlines.filter(c => c !== airlineCode));
+        } else {
+          setSelectedAirlines([...selectedAirlines, airlineCode]);
+        }
+      };
+
+      const handleDepTimeChange = (period) => {
+        if (depTimeFilter.includes(period)) {
+          setDepTimeFilter(depTimeFilter.filter(p => p !== period));
+        } else {
+          setDepTimeFilter([...depTimeFilter, period]);
+        }
+      };
+
+      const handleRetTimeChange = (period) => {
+        if (retTimeFilter.includes(period)) {
+          setRetTimeFilter(retTimeFilter.filter(p => p !== period));
+        } else {
+          setRetTimeFilter([...retTimeFilter, period]);
+        }
+      };
+
+      const showReturnTime = tripType === 'round';
+
+      return (
+        <aside className="filter-sidebar">
+          <div className="filter-card">
+            <div className="filter-title">
+              <span>{t('filters', lang)}</span>
+              <button
+                onClick={onClearAll}
+                style={{ background: 'none', border: 'none', color: 'var(--primary)', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}
+              >
+                {t('clearAll', lang)}
+              </button>
+            </div>
+
+            {/* Price Filter */}
+            <div className="filter-group">
+              <span className="filter-group-title">{t('maxPrice', lang)}</span>
+              <input
+                type="range"
+                className="range-slider"
+                min="1000"
+                max={maxPriceLimit || 150000}
+                value={priceRange}
+                onChange={(e) => setPriceRange(Number(e.target.value))}
+              />
+              <div className="price-range-info">
+                <span>NT$1,000</span>
+                <strong>NT${priceRange.toLocaleString()}</strong>
+              </div>
+            </div>
+
+            {/* Stops Filter */}
+            <div className="filter-group">
+              <span className="filter-group-title">{t('stops', lang)}</span>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={selectedStops.includes(0)}
+                  onChange={() => handleStopChange(0)}
+                />
+                {t('nonStop', lang)}
+              </label>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={selectedStops.includes(1)}
+                  onChange={() => handleStopChange(1)}
+                />
+                {t('oneStop', lang)}
+              </label>
+            </div>
+
+            {/* Outbound Departure Time Filter */}
+            <div className="filter-group">
+              <span className="filter-group-title">{t('depTime', lang)}</span>
+              {['morning', 'afternoon', 'evening'].map(period => (
+                <label className="checkbox-label" key={period}>
+                  <input
+                    type="checkbox"
+                    checked={depTimeFilter.includes(period)}
+                    onChange={() => handleDepTimeChange(period)}
+                  />
+                  {t(period, lang)}
+                </label>
+              ))}
+            </div>
+
+            {/* Return Departure Time Filter */}
+            {showReturnTime && (
+              <div className="filter-group">
+                <span className="filter-group-title">{t('retTime', lang)}</span>
+                {['morning', 'afternoon', 'evening'].map(period => (
+                  <label className="checkbox-label" key={period}>
+                    <input
+                      type="checkbox"
+                      checked={retTimeFilter.includes(period)}
+                      onChange={() => handleRetTimeChange(period)}
+                    />
+                    {t(period, lang)}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {/* Airlines Filter */}
+            <div className="filter-group">
+              <span className="filter-group-title">{t('airlines', lang)}</span>
+              {AIRLINES.map(airline => (
+                <label className="checkbox-label" key={airline.code}>
+                  <input
+                    type="checkbox"
+                    checked={selectedAirlines.includes(airline.code)}
+                    onChange={() => handleAirlineChange(airline.code)}
+                  />
+                  {airline.name}
+                </label>
+              ))}
+            </div>
+          </div>
+        </aside>
+      );
+    }
+
+    // --- Individual Flight Card Component ---
+    function FlightCard({ flight, tripType, returnDateStr, onSelect, lang = 'zh' }) {
+      const [isOpen, setIsOpen] = useState(false);
+
+      const providers = useMemo(() => {
+        const base = flight.price;
+        const airlineName = flight.isMultiCity ? (lang === 'zh' ? '多航司聯合票' : 'Consolidated Flight') : flight.airline.name;
+        return [
+          { name: 'Trip.com', price: Math.round(base * 0.96), rating: '4.2', type: 'ota', badge: lang === 'zh' ? '最便宜' : 'Cheapest', policy: lang === 'zh' ? '即時確認 • 免手續費' : 'Instant • No Fee' },
+          { name: 'Expedia', price: Math.round(base * 0.98), rating: '4.5', type: 'ota', badge: lang === 'zh' ? '最推薦' : 'Best Value', policy: lang === 'zh' ? '24小時內免費取消' : 'Free 24h Cancel' },
+          { name: airlineName, price: base, rating: '4.8', type: flight.isMultiCity ? 'ota' : 'airline', badge: lang === 'zh' ? '航空公司直售' : 'Airline Direct', policy: lang === 'zh' ? '改簽有手續費 • 累積里程' : 'Changeable • Miles' },
+          { name: 'Kiwi.com', price: Math.round(base * 0.94), rating: '3.6', type: 'ota', badge: lang === 'zh' ? '自助轉機' : 'Self-Transfer', policy: lang === 'zh' ? '不可退票 • 轉機保證' : 'No Refund • Guarantee' },
+          { name: 'Agoda', price: Math.round(base * 0.99), rating: '4.0', type: 'ota', badge: '', policy: lang === 'zh' ? '即時出票' : 'Instant Ticket' }
+        ].sort((a, b) => a.price - b.price);
+      }, [flight, lang]);
+
+      const cheapestProvider = providers[0];
+      const top3Providers = providers.slice(0, 3);
+
+      return (
+        <article className="flight-card">
+          <div className="flight-card-main">
+            {flight.isMultiCity ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', gridColumn: 'span 2' }}>
+                {flight.segments.map((seg, sIdx) => (
+                  <div key={seg.id} style={{ display: 'flex', flexDirection: 'column' }}>
+                    {sIdx > 0 && <div className="multi-leg-card-divider"><span className="multi-leg-badge">{lang === 'zh' ? `第 ${sIdx + 1} 航段` : `Segment ${sIdx + 1}`}</span></div>}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 3.5fr', alignItems: 'center', gap: '1.5rem' }}>
+                      {/* Airline Info */}
+                      <div className="airline-col">
+                        <div className="airline-logo-box" style={{ borderLeft: `4px solid ${seg.airline.logoColor}` }}>
+                          <svg viewBox="0 0 24 24" fill="none" stroke={seg.airline.logoColor} strokeWidth="2">
+                            <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L14 19v-5.5l8 2.5z" />
+                          </svg>
+                        </div>
+                        <div className="airline-details">
+                          <span className="airline-name">{seg.airline.name}</span>
+                          <span className="flight-number">{seg.flightNo} • {t(seg.cabinClass.toLowerCase() === 'economy' ? 'economy' : seg.cabinClass.toLowerCase() === 'business' ? 'business' : seg.cabinClass.toLowerCase() === 'first class' ? 'firstClass' : 'premiumEconomy', lang)}</span>
+
+                          {/* Amenities */}
+                          <div className="flight-amenities">
+                            <span className="amenity-icon" title={seg.airline.wifi === 'free' ? t('freeWifi', lang) : t('noWifi', lang)}>
+                              <Icons.Wifi />
+                            </span>
+                            <span className="amenity-icon" title={seg.airline.power === 'yes' ? t('usbPower', lang) : t('noPower', lang)}>
+                              <Icons.Power />
+                            </span>
+                            <span className="amenity-icon" title={seg.airline.meal === 'hot' ? t('hotMeal', lang) : t('buyMeal', lang)}>
+                              <Icons.Meal />
+                            </span>
+                            <span className="amenity-icon" title={`${t('pitch', lang)}: ${seg.airline.pitch}"`}>
+                              <Icons.Seat />
+                              <span style={{ fontSize: '0.65rem', marginLeft: '0.1rem', fontWeight: 'bold' }}>{seg.airline.pitch}"</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Time / Duration visual bar */}
+                      <div className="timeline-col">
+                        <div className="time-box">
+                          <span className="time-val">{seg.departureTime}</span>
+                          <span className="airport-code-label">{seg.origin}</span>
+                        </div>
+
+                        <div className="flight-path-bar">
+                          <span className="flight-duration">{seg.duration}</span>
+                          <div className="path-line-container">
+                            <span className="path-dot"></span>
+                            {seg.stops === 1 && <span className="path-layover-dot" style={{ left: '50%', transform: 'translateX(-50%)' }}></span>}
+                            <span className="path-plane-icon">
+                              <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L14 19v-5.5l8 2.5z" /></svg>
+                            </span>
+                            <span className="path-dot end"></span>
+                          </div>
+                          <span className={`stops-label ${seg.stops === 0 ? 'nonstop' : 'layover'}`}>
+                            {seg.stops === 0 ? t('stops0', lang) : t('stops1', lang, { stops: seg.stops, layover: seg.layovers.map(l => l.airport).join(', ') })}
+                          </span>
+                        </div>
+
+                        <div className="time-box">
+                          <span className="time-val">{seg.arrivalTime}</span>
+                          <span className="airport-code-label">{seg.destination}{seg.isNextDay && <span style={{ color: 'var(--danger)', fontSize: '0.65rem', verticalAlign: 'super' }}>+1d</span>}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <React.Fragment>
+                {/* Airline Info */}
+                <div className="airline-col">
+                  <div className="airline-logo-box" style={{ borderLeft: `4px solid ${flight.airline.logoColor}` }}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke={flight.airline.logoColor} strokeWidth="2">
+                      <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L14 19v-5.5l8 2.5z" />
+                    </svg>
+                  </div>
+                  <div className="airline-details">
+                    <span className="airline-name">{flight.airline.name}</span>
+                    <span className="flight-number">{flight.flightNo} • {t(flight.cabinClass.toLowerCase() === 'economy' ? 'economy' : flight.cabinClass.toLowerCase() === 'business' ? 'business' : flight.cabinClass.toLowerCase() === 'first class' ? 'firstClass' : 'premiumEconomy', lang)}</span>
+
+                    {/* Amenities */}
+                    <div className="flight-amenities">
+                      <span className="amenity-icon" title={flight.airline.wifi === 'free' ? t('freeWifi', lang) : t('noWifi', lang)}>
+                        <Icons.Wifi />
+                      </span>
+                      <span className="amenity-icon" title={flight.airline.power === 'yes' ? t('usbPower', lang) : t('noPower', lang)}>
+                        <Icons.Power />
+                      </span>
+                      <span className="amenity-icon" title={flight.airline.meal === 'hot' ? t('hotMeal', lang) : t('buyMeal', lang)}>
+                        <Icons.Meal />
+                      </span>
+                      <span className="amenity-icon" title={`${t('pitch', lang)}: ${flight.airline.pitch}"`}>
+                        <Icons.Seat />
+                        <span style={{ fontSize: '0.65rem', marginLeft: '0.1rem', fontWeight: 'bold' }}>{flight.airline.pitch}"</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Time / Duration visual bar */}
+                <div className="timeline-col">
+                  <div className="time-box">
+                    <span className="time-val">{flight.departureTime}</span>
+                    <span className="airport-code-label">{flight.origin}</span>
+                  </div>
+
+                  <div className="flight-path-bar">
+                    <span className="flight-duration">{flight.duration}</span>
+                    <div className="path-line-container">
+                      <span className="path-dot"></span>
+                      {flight.stops === 1 && <span className="path-layover-dot" style={{ left: '50%', transform: 'translateX(-50%)' }}></span>}
+                      <span className="path-plane-icon">
+                        <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L14 19v-5.5l8 2.5z" /></svg>
+                      </span>
+                      <span className="path-dot end"></span>
+                    </div>
+                    <span className={`stops-label ${flight.stops === 0 ? 'nonstop' : 'layover'}`}>
+                      {flight.stops === 0 ? t('stops0', lang) : t('stops1', lang, { stops: flight.stops, layover: flight.layovers.map(l => l.airport).join(', ') })}
+                    </span>
+                  </div>
+
+                  <div className="time-box">
+                    <span className="time-val">{flight.arrivalTime}</span>
+                    <span className="airport-code-label">{flight.destination}{flight.isNextDay && <span style={{ color: 'var(--danger)', fontSize: '0.65rem', verticalAlign: 'super' }}>+1d</span>}</span>
+                  </div>
+                </div>
+              </React.Fragment>
+            )}
+
+            {/* Price Column with Quick Compare */}
+            <div className="price-col">
+              <span className="price-val">NT${cheapestProvider.price.toLocaleString()}</span>
+              <span className="price-subtitle">
+                {tripType === 'round' ? t('totalRoundTrip', lang) : t('totalOneWay', lang)}
+              </span>
+
+              {/* Quick Compare list directly in card */}
+              <div className="quick-compare-list">
+                {top3Providers.map((prov, pIdx) => (
+                  <div
+                    key={prov.name}
+                    className={`quick-compare-item ${pIdx === 0 ? 'cheapest-item' : ''}`}
+                    onClick={() => onSelect({ flight, providerName: prov.name, price: prov.price })}
+                    title={lang === 'zh' ? `點擊經由 ${prov.name} 預訂` : `Book via ${prov.name}`}
+                  >
+                    <span className="quick-prov-name">{pIdx === 0 ? '🏆 ' : ''}{prov.name}</span>
+                    <span className="quick-prov-price">NT${prov.price.toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
+
+              <button className="select-btn" onClick={() => onSelect({ flight, providerName: cheapestProvider.name, price: cheapestProvider.price })}>
+                {t('selectFlight', lang)}
+              </button>
+            </div>
+          </div>
+
+          {/* Footer drawer controls */}
+          <div className="flight-card-footer">
+            <button className={`details-toggle ${isOpen ? 'open' : ''}`} onClick={() => setIsOpen(!isOpen)}>
+              <span>{isOpen ? t('hideDetails', lang) : t('detailsAndProviders', lang)}</span>
+              <Icons.ChevronDown />
+            </button>
+            <span className="flight-class-pill">{t(flight.cabinClass.toLowerCase() === 'economy' ? 'economy' : flight.cabinClass.toLowerCase() === 'business' ? 'business' : flight.cabinClass.toLowerCase() === 'first class' ? 'firstClass' : 'premiumEconomy', lang)}</span>
+          </div>
+
+          {/* Expanded segment details */}
+          {isOpen && (
+            <div className="flight-card-details">
+              <div className="flight-segments-wrapper">
+                {flight.isMultiCity ? (
+                  flight.segments.map((seg, sIdx) => (
+                    <div key={seg.id} style={{ marginBottom: '1.5rem', borderBottom: sIdx < flight.segments.length - 1 ? '1px dashed var(--border-color)' : 'none', paddingBottom: '1.25rem' }}>
+                      <div style={{ fontWeight: 800, fontSize: '0.9rem', marginBottom: '0.75rem', color: 'var(--primary)' }}>
+                        {lang === 'zh' ? `第 ${sIdx + 1} 航段` : `Segment ${sIdx + 1}`} ({seg.origin} ➔ {seg.destination}) - {seg.airline.name}
+                      </div>
+                      <div className="segment-detail">
+                        <div className="segment-timeline">
+                          <span className="segment-dot"></span>
+                          <span className="segment-line"></span>
+                          <span className="segment-dot"></span>
+                        </div>
+                        <div className="segment-info">
+                          <div className="segment-header">
+                            <span>{t('segmentDepart', lang, { origin: seg.origin })} — {seg.departureTime}</span>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('flightNo', lang)}: {seg.flightNo}</span>
+                          </div>
+                          <div className="segment-body">
+                            <p>{t('segmentPlaneInfo', lang, { airline: seg.airline.name, cabin: t(seg.cabinClass.toLowerCase() === 'economy' ? 'economy' : seg.cabinClass.toLowerCase() === 'business' ? 'business' : seg.cabinClass.toLowerCase() === 'first class' ? 'firstClass' : 'premiumEconomy', lang) })}</p>
+                            <p style={{ marginTop: '0.5rem' }}><strong>{t('segmentArrive', lang, { destination: seg.destination })} — {seg.arrivalTime}</strong></p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <React.Fragment>
+                    <div className="segment-detail">
+                      <div className="segment-timeline">
+                        <span className="segment-dot"></span>
+                        <span className="segment-line"></span>
+                        <span className="segment-dot"></span>
+                      </div>
+                      <div className="segment-info">
+                        <div className="segment-header">
+                          <span>{t('segmentDepart', lang, { origin: flight.origin })} — {flight.departureTime}</span>
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('flightNo', lang)}: {flight.flightNo}</span>
+                        </div>
+                        <div className="segment-body">
+                          <p>{t('segmentPlaneInfo', lang, { airline: flight.airline.name, cabin: t(flight.cabinClass.toLowerCase() === 'economy' ? 'economy' : flight.cabinClass.toLowerCase() === 'business' ? 'business' : flight.cabinClass.toLowerCase() === 'first class' ? 'firstClass' : 'premiumEconomy', lang) })}</p>
+                          <p style={{ marginTop: '0.5rem' }}><strong>{t('segmentArrive', lang, { destination: flight.destination })} — {flight.arrivalTime}</strong></p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {flight.stops === 1 && (
+                      <React.Fragment>
+                        <div className="segment-layover">
+                          {t('segmentLayover', lang, { airport: flight.layovers[0].airport, duration: '1h 45m' })}
+                        </div>
+                        <div className="segment-detail">
+                          <div className="segment-timeline">
+                            <span className="segment-dot" style={{ backgroundColor: 'var(--secondary)' }}></span>
+                            <span className="segment-line"></span>
+                            <span className="segment-dot" style={{ backgroundColor: 'var(--secondary)' }}></span>
+                          </div>
+                          <div className="segment-info">
+                            <div className="segment-header">
+                              <span>{lang === 'zh' ? `轉機航班自 ${flight.layovers[0].airport} 起飛` : `Connecting flight departs from ${flight.layovers[0].airport}`}</span>
+                              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{lang === 'zh' ? '轉接段' : 'Connection'}</span>
+                            </div>
+                            <div className="segment-body">
+                              <p>{flight.airline.name} • {t(flight.cabinClass.toLowerCase() === 'economy' ? 'economy' : flight.cabinClass.toLowerCase() === 'business' ? 'business' : flight.cabinClass.toLowerCase() === 'first class' ? 'firstClass' : 'premiumEconomy', lang)}</p>
+                              <p style={{ marginTop: '0.5rem' }}><strong>{t('segmentArrive', lang, { destination: flight.destination })} — {flight.arrivalTime}</strong></p>
+                            </div>
+                          </div>
+                        </div>
+                      </React.Fragment>
+                    )}
+
+                    {tripType === 'round' && (
+                      <div style={{ marginTop: '1.5rem', borderTop: '1px dashed var(--border-color)', paddingTop: '1.5rem' }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.9rem', marginBottom: '1rem', color: 'var(--primary)' }}>
+                          {t('returnFlightDetails', lang, { date: returnDateStr })}
+                        </div>
+                        <div className="segment-detail">
+                          <div className="segment-timeline">
+                            <span className="segment-dot" style={{ backgroundColor: 'var(--secondary)' }}></span>
+                            <span className="segment-line"></span>
+                            <span className="segment-dot"></span>
+                          </div>
+                          <div className="segment-info">
+                            <div className="segment-header">
+                              <span>{t('segmentDepart', lang, { origin: flight.destination })} — {flight.returnDepartureTime} • {t('flightNo', lang)} {flight.returnFlightNo}</span>
+                            </div>
+                            <div className="segment-body">
+                              <p>{flight.airline.name} • {t(flight.cabinClass.toLowerCase() === 'economy' ? 'economy' : flight.cabinClass.toLowerCase() === 'business' ? 'business' : flight.cabinClass.toLowerCase() === 'first class' ? 'firstClass' : 'premiumEconomy', lang)} • {t('duration', lang)} {flight.duration} ➔ {flight.origin}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </React.Fragment>
+                )}
+              </div>
+
+              {/* Provider Comparison Section */}
+              <div className="provider-comparison">
+                <h4 className="provider-title">{t('providerComparison', lang)}</h4>
+                <div className="provider-list">
+                  {providers.map(prov => (
+                    <div key={prov.name} className="provider-row">
+                      <div className="provider-info-col">
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span className="provider-name">{prov.name}</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                            {t('providerPolicy', lang, { rating: prov.rating, policy: prov.policy })}
+                          </span>
+                        </div>
+                        {prov.badge && <span className={`provider-badge ${prov.type}`}>{prov.badge}</span>}
+                      </div>
+                      <div className="provider-price-col">
+                        <span className="provider-price">NT${prov.price.toLocaleString()}</span>
+                        <button
+                          type="button"
+                          className="provider-select-btn"
+                          onClick={() => onSelect({ flight, providerName: prov.name, price: prov.price })}
+                        >
+                          {t('bookNow', lang)}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </article>
+      );
+    }
+
+    // --- Booking Modal and Checkout Flow ---
+    function BookingModal({ bookingData, tripType, returnDateStr, adultsCount = 1, childrenCount = 0, infantsCount = 0, onClose, lang = 'zh' }) {
+      const { flight, providerName, price } = bookingData;
+      const [step, setStep] = useState('form'); // 'form' | 'loading' | 'ticket'
+      const [name, setName] = useState('');
+      const [email, setEmail] = useState('');
+      const [passport, setPassport] = useState('');
+      const [selectedSeat, setSelectedSeat] = useState(null);
+      const [baggageCount, setBaggageCount] = useState(0); // selected check bag count
+      const [ticketTier, setTicketTier] = useState('standard'); // 'light' | 'standard' | 'flex'
+
+      const occupiedSeats = useMemo(() => {
+        return ['1A', '1C', '2D', '3B', '4A', '4C', '5C', '6D', '7A', '8B', '8C'];
+      }, []);
+
+      // Calculate number of flight segments in the booking
+      const numSegments = useMemo(() => {
+        if (flight.isMultiCity) return flight.segments.length;
+        return tripType === 'round' ? 2 : 1;
+      }, [flight, tripType]);
+
+      // Calculate actual seat pricing addon based on selected tier and seat row (TWD)
+      const actualSeatPrice = useMemo(() => {
+        if (!selectedSeat) return 0;
+        if (ticketTier === 'flex') return 0; // Flex tier gets free seat selection
+        const row = parseInt(selectedSeat);
+        if (row <= 2) return 4500; // Premium seat costs NT$4,500
+        if (ticketTier === 'standard') return 0; // Standard tier gets free standard seat selection (rows 3-8)
+        if (row <= 4) return 1500; // Light tier standard+ costs NT$1,500
+        return 450; // Light tier basic standard costs NT$450
+      }, [selectedSeat, ticketTier]);
+
+      // Baggage calculations
+      const freeBagsPerPerson = useMemo(() => {
+        if (ticketTier === 'light') return 0;
+        if (ticketTier === 'standard') return 1;
+        return 2;
+      }, [ticketTier]);
+
+      const billableBagsPerPerson = Math.max(0, baggageCount - freeBagsPerPerson);
+
+      // Pricing Calculations (TWD)
+      const totalPassengers = adultsCount + childrenCount + infantsCount;
+      const tierAddonPerPerson = ticketTier === 'light' ? 0 : (ticketTier === 'standard' ? 1500 : 3600);
+      const personTicketBase = price + tierAddonPerPerson;
+
+      const baseTicketTotal = personTicketBase * adultsCount + Math.round(personTicketBase * 0.75) * childrenCount + Math.round(personTicketBase * 0.1) * infantsCount;
+      const baggageTotal = billableBagsPerPerson * 900 * numSegments * (adultsCount + childrenCount);
+      const seatTotal = actualSeatPrice * (adultsCount + childrenCount);
+
+      const fuelSurchargeTotal = 750 * numSegments * totalPassengers;
+      const serviceFeeTotal = 300 * totalPassengers;
+      const taxesTotal = 1350 * totalPassengers;
+      const totalPrice = baseTicketTotal + baggageTotal + seatTotal + taxesTotal + fuelSurchargeTotal + serviceFeeTotal;
+
+      const handleBookSubmit = (e) => {
+        e.preventDefault();
+        if (!selectedSeat) {
+          alert(lang === 'zh' ? '請選擇一個座位。' : 'Please select a seat.');
+          return;
+        }
+        setStep('loading');
+        setTimeout(() => {
+          setStep('ticket');
+        }, 1500);
+      };
+
+      if (step === 'loading') {
+        return (
+          <div className="modal-overlay">
+            <div className="modal-card" style={{ maxWidth: '400px', padding: '3rem 2rem', textAlign: 'center' }}>
+              <div className="airline-logo-box" style={{ margin: '0 auto 1.5rem auto', animation: 'spin 1.5s linear infinite', width: '60px', height: '60px', borderRadius: '50%' }}>
+                <Icons.Plane />
+              </div>
+              <h3 style={{ marginBottom: '0.5rem', fontWeight: 800 }}>{lang === 'zh' ? '確認訂單中' : 'Confirming Booking'}</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{lang === 'zh' ? `正在透過 ${providerName} 取得機票...` : `Securing ticket with ${providerName}...`}</p>
+            </div>
+          </div>
+        );
+      }
+
+      if (step === 'ticket') {
+        const pnr = Math.random().toString(36).substring(2, 8).toUpperCase();
+        return (
+          <div className="modal-overlay">
+            <div className="modal-card" style={{ maxWidth: '520px' }}>
+              <div className="modal-header">
+                <h3 className="modal-title">{t('bookingSuccess', lang)}</h3>
+                <button type="button" className="close-modal-btn" onClick={onClose} aria-label="Close Confirmation"><Icons.Close /></button>
+              </div>
+              <div className="modal-body success-container">
+                <div className="success-icon">
+                  <Icons.Check />
+                </div>
+                <h4 className="success-title">{lang === 'zh' ? '訂購成功！' : 'Booking Confirmed!'}</h4>
+                <p className="success-subtitle">{t('bookingSuccessDesc', lang, { provider: providerName, email })}</p>
+
+                {/* Boarding Pass visualization */}
+                <div className="boarding-pass">
+                  <div className="pass-header">
+                    <span className="pass-brand">SkyFlow Airways</span>
+                    <span className="pass-class">{t('boardingPassClass', lang, { tier: ticketTier.toUpperCase() })}</span>
+                  </div>
+
+                  <div className="pass-body">
+                    {flight.isMultiCity ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%', marginBottom: '1.25rem' }}>
+                        {flight.segments.map((seg, sIdx) => (
+                          <div key={seg.id} className="pass-route" style={{ margin: 0, paddingBottom: '0.5rem', borderBottom: sIdx < flight.segments.length - 1 ? '1px dashed var(--border-color)' : 'none' }}>
+                            <div className="pass-airport">
+                              <span className="pass-code" style={{ fontSize: '1.2rem' }}>{seg.origin}</span>
+                            </div>
+                            <div className="pass-plane-icon">
+                              <Icons.Plane />
+                            </div>
+                            <div className="pass-airport" style={{ alignItems: 'flex-end' }}>
+                              <span className="pass-code" style={{ fontSize: '1.2rem' }}>{seg.destination}</span>
+                            </div>
+                            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>{seg.departureTime}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="pass-route">
+                        <div className="pass-airport">
+                          <span className="pass-city">{AIRPORTS.find(a => a.code === flight.origin)?.city}</span>
+                          <span className="pass-code">{flight.origin}</span>
+                        </div>
+                        <div className="pass-plane-icon">
+                          <Icons.Plane />
+                        </div>
+                        <div className="pass-airport" style={{ alignItems: 'flex-end' }}>
+                          <span className="pass-city">{AIRPORTS.find(a => a.code === flight.destination)?.city}</span>
+                          <span className="pass-code">{flight.destination}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="pass-details-grid">
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{lang === 'zh' ? '旅客姓名' : 'Passenger'}</span>
+                        <span className="pass-val">{name} {totalPassengers > 1 && `+ ${totalPassengers - 1} ${lang === 'zh' ? '人' : 'Pax'}`}</span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{lang === 'zh' ? '航班資訊' : 'Flight'}</span>
+                        <span className="pass-val">
+                          {flight.isMultiCity ? flight.segments.map(s => s.flightNo).join(', ') : flight.flightNo}
+                        </span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{lang === 'zh' ? '機位' : 'Seat'}</span>
+                        <span className="pass-val" style={{ color: 'var(--primary)' }}>{selectedSeat}</span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{t('date', lang)}</span>
+                        <span className="pass-val">{t('monthJune', lang)}</span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{t('boarding', lang)}</span>
+                        <span className="pass-val">{flight.isMultiCity ? flight.segments[0].departureTime : flight.departureTime}</span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{t('bookingCode', lang)}</span>
+                        <span className="pass-val" style={{ fontFamily: 'monospace', letterSpacing: '0.05em' }}>{pnr}</span>
+                      </div>
+                    </div>
+
+                    <div className="pass-tear-line"></div>
+
+                    <div className="pass-barcode-container">
+                      <svg className="barcode-svg" preserveAspectRatio="none">
+                        {Array.from({ length: 45 }).map((_, idx) => {
+                          const wVal = (idx % 3 === 0) ? 6 : ((idx % 2 === 0) ? 2 : 4);
+                          const x = idx * 6.5;
+                          return (
+                            <rect
+                              key={idx}
+                              x={x}
+                              y="0"
+                              width={wVal}
+                              height="48"
+                              fill="var(--text-primary)"
+                            />
+                          );
+                        })}
+                      </svg>
+                      <span className="pass-no">MCO-{pnr}-SKYFLOW-2026</span>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="button" className="done-btn" onClick={onClose}>{t('confirm', lang)}</button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <div className="modal-header">
+              <h3 className="modal-title">{t('bookingTitle', lang, { provider: providerName })}</h3>
+              <button type="button" className="close-modal-btn" onClick={onClose} aria-label="Close Booking"><Icons.Close /></button>
+            </div>
+
+            <form onSubmit={handleBookSubmit}>
+              <div className="modal-body">
+                {/* Short Flight info summary */}
+                <div className="flight-summary-box">
+                  <div>
+                    {flight.isMultiCity ? (
+                      <div className="summary-route" style={{ gap: '0.25rem', fontSize: '0.95rem' }}>
+                        <span>{lang === 'zh' ? '多城市航程' : 'Multi-City Route'}: {flight.segments.map(s => s.origin).join('➔')}➔{flight.segments[flight.segments.length - 1].destination}</span>
+                      </div>
+                    ) : (
+                      <div className="summary-route">
+                        <span>{flight.origin}</span>
+                        <Icons.Plane />
+                        <span>{flight.destination}</span>
+                      </div>
+                    )}
+                    <span className="summary-airline">
+                      {flight.isMultiCity ? (lang === 'zh' ? '多航司服務' : 'Consolidated Carrier') : `${flight.airline.name} • ${flight.flightNo}`} • {t(flight.cabinClass.toLowerCase() === 'economy' ? 'economy' : flight.cabinClass.toLowerCase() === 'business' ? 'business' : flight.cabinClass.toLowerCase() === 'first class' ? 'firstClass' : 'premiumEconomy', lang)}
+                    </span>
+                  </div>
+                  <div className="summary-price" style={{ fontSize: '1.15rem' }}>
+                    {lang === 'zh' ? '供應商票價' : 'Provider Price'}: NT${price.toLocaleString()}
+                  </div>
+                </div>
+
+                {/* Ticket Tiers Selector */}
+                <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700 }}>{t('fareTierSelect', lang)}</label>
+                  <div className="ticket-tiers-container">
+                    <div className={`ticket-tier-card ${ticketTier === 'light' ? 'active' : ''}`} onClick={() => setTicketTier('light')}>
+                      <span className="ticket-tier-name">{lang === 'zh' ? '特惠 輕裝 (Light)' : 'Economy Light'}</span>
+                      <span className="ticket-tier-price">+ NT$0</span>
+                      <ul className="ticket-tier-features">
+                        <li className="ticket-tier-feature-item">🎒 7kg {lang === 'zh' ? '隨身行李' : 'Carry-on'}</li>
+                        <li className="ticket-tier-feature-item" style={{ color: 'var(--text-muted)' }}>❌ {lang === 'zh' ? '無托運行李' : 'No Checked Bag'}</li>
+                        <li className="ticket-tier-feature-item" style={{ color: 'var(--text-muted)' }}>❌ {lang === 'zh' ? '付選位費' : 'Paid Seat selection'}</li>
+                        <li className="ticket-tier-feature-item" style={{ color: 'var(--text-muted)' }}>❌ {lang === 'zh' ? '不可退票' : 'Non-refundable'}</li>
+                      </ul>
+                    </div>
+
+                    <div className={`ticket-tier-card ${ticketTier === 'standard' ? 'active' : ''}`} onClick={() => setTicketTier('standard')}>
+                      <span className="ticket-tier-badge">{lang === 'zh' ? '熱門' : 'Popular'}</span>
+                      <span className="ticket-tier-name">{lang === 'zh' ? '標準 經典 (Standard)' : 'Economy Standard'}</span>
+                      <span className="ticket-tier-price">+ NT$1,500</span>
+                      <ul className="ticket-tier-features">
+                        <li className="ticket-tier-feature-item">🎒 7kg {lang === 'zh' ? '隨身行李' : 'Carry-on'}</li>
+                        <li className="ticket-tier-feature-item">🧳 1件 23kg {lang === 'zh' ? '托運' : 'Checked Bag'}</li>
+                        <li className="ticket-tier-feature-item">💺 {lang === 'zh' ? '免費選標準座' : 'Free Standard Seat'}</li>
+                        <li className="ticket-tier-feature-item">⚙️ {lang === 'zh' ? '收改簽費' : 'Changeable (fee)'}</li>
+                      </ul>
+                    </div>
+
+                    <div className={`ticket-tier-card ${ticketTier === 'flex' ? 'active' : ''}`} onClick={() => setTicketTier('flex')}>
+                      <span className="ticket-tier-name">{lang === 'zh' ? '彈性 全包 (Flex)' : 'Economy Flex'}</span>
+                      <span className="ticket-tier-price">+ NT$3,600</span>
+                      <ul className="ticket-tier-features">
+                        <li className="ticket-tier-feature-item">🎒 7kg {lang === 'zh' ? '隨身行李' : 'Carry-on'}</li>
+                        <li className="ticket-tier-feature-item">🧳 2件 23kg {lang === 'zh' ? '托運' : 'Checked Bags'}</li>
+                        <li className="ticket-tier-feature-item">👑 {lang === 'zh' ? '免費選全艙座' : 'Free Any Seat'}</li>
+                        <li className="ticket-tier-feature-item">✅ {lang === 'zh' ? '免費退改簽' : 'Free Refund/Change'}</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Form fields */}
+                <div className="booking-form">
+                  <div className="form-group">
+                    <label>{t('passengerInfo', lang)}</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. WANG HSIAO MING"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>{t('email', lang)}</label>
+                      <input
+                        type="email"
+                        placeholder="wang.xiaoming@example.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>{t('passport', lang)}</label>
+                      <input
+                        type="text"
+                        placeholder="310XXXXXX"
+                        value={passport}
+                        onChange={(e) => setPassport(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {/* Baggage selector */}
+                  <div className="form-group">
+                    <label>
+                      {t('checkedBags', lang)}
+                      {freeBagsPerPerson > 0 && <span style={{ color: 'var(--success)', marginLeft: '0.5rem', fontWeight: 'bold' }}>({t('freeBagsIncluded', lang, { count: freeBagsPerPerson })})</span>}
+                    </label>
+                    <div className="baggage-selector-buttons" style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem' }}>
+                      {[0, 1, 2].map(count => {
+                        const billableCount = Math.max(0, count - freeBagsPerPerson);
+                        const addOnPrice = billableCount * 900 * numSegments;
+
+                        return (
+                          <button
+                            key={count}
+                            type="button"
+                            className={`baggage-btn ${baggageCount === count ? 'active' : ''}`}
+                            onClick={() => setBaggageCount(count)}
+                            style={{
+                              flexGrow: 1,
+                              padding: '0.5rem',
+                              borderRadius: 'var(--radius-sm)',
+                              border: '1px solid var(--border-color)',
+                              background: baggageCount === count ? 'var(--primary)' : 'var(--bg-tertiary)',
+                              color: baggageCount === count ? 'var(--text-white)' : 'var(--text-primary)',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {count} {lang === 'zh' ? '件托運' : 'Bag(s)'} {addOnPrice > 0 ? `(+NT$${addOnPrice.toLocaleString()})` : `(${lang === 'zh' ? '方案免費' : 'Included'})`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Seat Selector Grid */}
+                <div className="seat-picker-container">
+                  <h4 className="seat-picker-title">{t('seatSelectTitle', lang)}</h4>
+                  <p className="seat-picker-desc">
+                    {ticketTier === 'flex'
+                      ? t('seatSelectDescFlex', lang)
+                      : ticketTier === 'standard'
+                        ? t('seatSelectDescStd', lang, { price: 'NT$4,500' })
+                        : t('seatSelectDescLight', lang, { p1: 'NT$4,500', p2: 'NT$1,500', p3: 'NT$450' })}
+                  </p>
+
+                  <div className="seat-legend">
+                    <div className="legend-item">
+                      <span className="legend-box available"></span>
+                      <span>{t('seatAvailable', lang)}</span>
+                    </div>
+                    <div className="legend-item">
+                      <span className="legend-box selected"></span>
+                      <span>{t('seatSelected', lang)}</span>
+                    </div>
+                    <div className="legend-item">
+                      <span className="legend-box occupied"></span>
+                      <span>{t('seatOccupied', lang)}</span>
+                    </div>
+                  </div>
+
+                  <div className="cabin-map">
+                    <div className="cabin-cockpit">{lang === 'zh' ? '機頭方向 (Flight Direction)' : 'Flight Deck Direction'}</div>
+
+                    <div className="seat-grid">
+                      {Array.from({ length: 8 }).map((_, rIdx) => {
+                        const rowNum = rIdx + 1;
+                        return (
+                          <div className="seat-row" key={rowNum}>
+                            {['A', 'B'].map(col => {
+                              const seatId = `${rowNum}${col}`;
+                              const isOccupied = occupiedSeats.includes(seatId);
+                              const isSelected = selectedSeat === seatId;
+                              return (
+                                <button
+                                  type="button"
+                                  key={seatId}
+                                  className={`seat-btn ${isSelected ? 'selected' : ''}`}
+                                  disabled={isOccupied}
+                                  onClick={() => setSelectedSeat(seatId)}
+                                  title={`Seat ${seatId}`}
+                                >
+                                  {col}
+                                </button>
+                              );
+                            })}
+
+                            <div className="row-num">{rowNum}</div>
+
+                            {['C', 'D'].map(col => {
+                              const seatId = `${rowNum}${col}`;
+                              const isOccupied = occupiedSeats.includes(seatId);
+                              const isSelected = selectedSeat === seatId;
+                              return (
+                                <button
+                                  type="button"
+                                  key={seatId}
+                                  className={`seat-btn ${isSelected ? 'selected' : ''}`}
+                                  disabled={isOccupied}
+                                  onClick={() => setSelectedSeat(seatId)}
+                                  title={`Seat ${seatId}`}
+                                >
+                                  {col}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pricing Details Breakdown */}
+                <div className="price-breakdown-box" style={{ marginTop: '1.5rem', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', padding: '1rem' }}>
+                  <h4 style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.75rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>{t('fareBreakdown', lang)}</h4>
+                  <div className="breakdown-rows" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.85rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{t('adultFare', lang, { count: adultsCount })}</span>
+                      <span>NT${(personTicketBase * adultsCount).toLocaleString()}</span>
+                    </div>
+                    {childrenCount > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span>{t('childFare', lang, { count: childrenCount })}</span>
+                        <span>NT${(Math.round(personTicketBase * 0.75) * childrenCount).toLocaleString()}</span>
+                      </div>
+                    )}
+                    {infantsCount > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span>{t('infantFare', lang, { count: infantsCount })}</span>
+                        <span>NT${(Math.round(personTicketBase * 0.1) * infantsCount).toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--secondary)' }}>
+                      <span>{t('fuelSurcharge', lang)}</span>
+                      <span>NT${fuelSurchargeTotal.toLocaleString()}</span>
+                    </div>
+                    {baggageTotal > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--secondary)' }}>
+                        <span>{t('excessBaggage', lang)}</span>
+                        <span>NT${baggageTotal.toLocaleString()}</span>
+                      </div>
+                    )}
+                    {seatTotal > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--secondary)' }}>
+                        <span>{t('seatSelectionFee', lang)}</span>
+                        <span>NT${seatTotal.toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{t('airportTaxes', lang)}</span>
+                      <span>NT${taxesTotal.toLocaleString()}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{t('serviceFee', lang)}</span>
+                      <span>NT${serviceFeeTotal.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Booking Pricing summary footer */}
+              <div className="modal-footer">
+                <div className="footer-pricing">
+                  <span className="footer-pricing-label">{t('totalPrice', lang)}</span>
+                  <span className="footer-pricing-val">NT${totalPrice.toLocaleString()}</span>
+                </div>
+                <button type="submit" className="confirm-booking-btn" disabled={!selectedSeat}>
+                  {t('payAndBook', lang)}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Everywhere deals data ---
+    const EVERYWHERE_DEALS = [
+      { code: 'NRT', city: 'Tokyo', country: 'Japan (日本)', price: 9600, imageColor: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)' },
+      { code: 'SIN', city: 'Singapore', country: 'Singapore (新加坡)', price: 6300, imageColor: 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)' },
+      { code: 'HKG', city: 'Hong Kong', country: 'Hong Kong (香港)', price: 3600, imageColor: 'linear-gradient(135deg, #f6d365 0%, #fda085 100%)' },
+      { code: 'JFK', city: 'New York', country: 'United States (美國)', price: 28500, imageColor: 'linear-gradient(135deg, #cfd9df 0%, #e2ebf0 100%)' },
+      { code: 'LHR', city: 'London', country: 'United Kingdom (英國)', price: 26700, imageColor: 'linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)' },
+      { code: 'CDG', city: 'Paris', country: 'France (法國)', price: 24600, imageColor: 'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)' },
+      { code: 'SYD', city: 'Sydney', country: 'Australia (澳洲)', price: 16200, imageColor: 'linear-gradient(135deg, #e6e9f0 0%, #eef1f5 100%)' }
+    ];
+
+    // --- Everywhere Recommendation Grid Component ---
+    function EverywhereGrid({ onSelectDestination, lang = 'zh' }) {
+      return (
+        <div className="everywhere-container">
+          <h2 className="everywhere-title">{lang === 'zh' ? '探索世界各地 (Explore Everywhere)' : 'Explore Everywhere'}</h2>
+          <p className="everywhere-subtitle">{lang === 'zh' ? '從您的出發地尋找最便宜的機票' : 'Cheapest flight deals from your origin airport'}</p>
+          <div className="everywhere-grid">
+            {EVERYWHERE_DEALS.map(deal => (
+              <div key={deal.code} className="everywhere-card" onClick={() => onSelectDestination(deal.code)}>
+                <div className="everywhere-card-media" style={{ background: deal.imageColor }}>
+                  <span className="everywhere-country-badge">{deal.country}</span>
+                </div>
+                <div className="everywhere-card-body">
+                  <div className="everywhere-destination">
+                    <span className="everywhere-city">{deal.city}</span>
+                    <span className="everywhere-code">{deal.code}</span>
+                  </div>
+                  <div className="everywhere-price-box">
+                    <span className="price-label">{lang === 'zh' ? '票價自' : 'Flights from'}</span>
+                    <span className="price-value">NT${deal.price.toLocaleString()}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // --- Price Matrix Component ---
+    function PriceMatrix({ flights, selectedAirlines, setSelectedAirlines, selectedStops, setSelectedStops, lang = 'zh' }) {
+      const airlines = useMemo(() => {
+        const map = {};
+        flights.forEach(f => {
+          if (f.isMultiCity) {
+            f.segments.forEach(seg => {
+              map[seg.airline.code] = seg.airline;
+            });
+          } else {
+            map[f.airline.code] = f.airline;
+          }
+        });
+        return Object.values(map);
+      }, [flights]);
+
+      const matrixData = useMemo(() => {
+        const data = {};
+        flights.forEach(f => {
+          if (f.isMultiCity) {
+            const airlineCode = f.segments[0].airline.code;
+            const stops = f.segments.reduce((sum, s) => sum + s.stops, 0);
+            const stopsKey = stops > 0 ? 1 : 0;
+            if (!data[airlineCode]) data[airlineCode] = {};
+            if (!data[airlineCode][stopsKey] || f.price < data[airlineCode][stopsKey]) {
+              data[airlineCode][stopsKey] = f.price;
+            }
+          } else {
+            const airlineCode = f.airline.code;
+            const stops = f.stops;
+            if (!data[airlineCode]) data[airlineCode] = {};
+            if (!data[airlineCode][stops] || f.price < data[airlineCode][stops]) {
+              data[airlineCode][stops] = f.price;
+            }
+          }
+        });
+        return data;
+      }, [flights]);
+
+      if (flights.length === 0 || airlines.length === 0) return null;
+
+      const isFilteredCell = (airlineCode, stops) => {
+        return selectedAirlines.length === 1 && selectedAirlines[0] === airlineCode && selectedStops.length === 1 && selectedStops[0] === stops;
+      };
+
+      return (
+        <div className="price-matrix-container">
+          <h4 className="matrix-title">{t('matrixTitle', lang)}</h4>
+          <div className="matrix-grid-scroll">
+            <table className="matrix-table">
+              <thead>
+                <tr>
+                  <th>{t('stopsLabel', lang)}</th>
+                  <th>{t('nonStop', lang)}</th>
+                  <th>{t('oneStop', lang)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {airlines.map(airline => {
+                  const directPrice = matrixData[airline.code]?.[0];
+                  const stop1Price = matrixData[airline.code]?.[1];
+
+                  return (
+                    <tr key={airline.code}>
+                      <td className="matrix-airline-cell" style={{ borderLeft: `4px solid ${airline.logoColor}` }}>
+                        <strong>{airline.name}</strong>
+                      </td>
+                      <td
+                        className={`matrix-price-cell ${directPrice ? 'clickable' : 'empty'} ${isFilteredCell(airline.code, 0) ? 'active' : ''}`}
+                        onClick={() => {
+                          if (directPrice) {
+                            setSelectedAirlines([airline.code]);
+                            setSelectedStops([0]);
+                          }
+                        }}
+                      >
+                        {directPrice ? `NT$${directPrice.toLocaleString()}` : '—'}
+                      </td>
+                      <td
+                        className={`matrix-price-cell ${stop1Price ? 'clickable' : 'empty'} ${isFilteredCell(airline.code, 1) ? 'active' : ''}`}
+                        onClick={() => {
+                          if (stop1Price) {
+                            setSelectedAirlines([airline.code]);
+                            setSelectedStops([1]);
+                          }
+                        }}
+                      >
+                        {stop1Price ? `NT$${stop1Price.toLocaleString()}` : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Hotel Search Form Component ---
+    function HotelSearchForm({ searchQuery, onSearchSubmit, lang = 'zh' }) {
+      const [city, setCity] = useState(searchQuery?.city || 'TPE');
+      const [checkIn, setCheckIn] = useState(searchQuery?.checkIn || '2026-06-10');
+      const [checkOut, setCheckOut] = useState(searchQuery?.checkOut || '2026-06-17');
+      const [rooms, setRooms] = useState(searchQuery?.rooms || 1);
+      const [adults, setAdults] = useState(searchQuery?.adults || 2);
+      const [children, setChildren] = useState(searchQuery?.children || 0);
+      const [isOpen, setIsOpen] = useState(false);
+
+      const totalGuests = adults + children;
+      const displayLabel = `${rooms} ${lang === 'zh' ? '間房' : 'room(s)'}, ${totalGuests} ${lang === 'zh' ? '位房客' : 'guest(s)'}`;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        onSearchSubmit({ city, checkIn, checkOut, rooms, adults, children });
+      };
+
+      return (
+        <div className="search-card">
+          <form onSubmit={handleSubmit}>
+            <div className="search-form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+              <div className="search-input-group">
+                <label>{t('hotelDestLabel', lang)}</label>
+                <div className="input-with-icon">
+                  <Icons.Hotel />
+                  <select
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', appearance: 'none', cursor: 'pointer', fontStyle: 'normal', fontWeight: 600 }}
+                  >
+                    {AIRPORTS.map(a => (
+                      <option key={a.code} value={a.code}>
+                        {lang === 'zh' && a.city === 'Taipei' ? '台北' : a.city} ({a.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <CustomDatePicker
+                label={t('checkInLabel', lang)}
+                value={checkIn}
+                minDate="2026-06-03"
+                origin={city}
+                destination={city}
+                lang={lang}
+                onChange={(val) => {
+                  setCheckIn(val);
+                  if (new Date(checkOut) < new Date(val)) {
+                    setCheckOut(val);
+                  }
+                }}
+              />
+
+              <CustomDatePicker
+                label={t('checkOutLabel', lang)}
+                value={checkOut}
+                minDate={checkIn}
+                origin={city}
+                destination={city}
+                lang={lang}
+                onChange={(val) => setCheckOut(val)}
+              />
+
+              <div className="search-input-group passenger-cabin-wrapper" style={{ position: 'relative' }}>
+                <label>{t('guestsRoomsLabel', lang)}</label>
+                <div className="input-with-icon">
+                  <Icons.User />
+                  <button
+                    type="button"
+                    className="passenger-cabin-trigger"
+                    onClick={() => setIsOpen(!isOpen)}
+                    style={{ paddingLeft: '2.5rem' }}
+                  >
+                    <span>{displayLabel}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginLeft: 'auto', stroke: 'var(--text-muted)' }}>
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </div>
+
+                {isOpen && (
+                  <div className="passenger-cabin-dropdown" style={{ top: '100%', right: 0, zIndex: 100 }}>
+                    <div className="passenger-section">
+                      <div className="passenger-row">
+                        <div className="passenger-info">
+                          <span className="passenger-type">{lang === 'zh' ? '房間數量' : 'Rooms'}</span>
+                        </div>
+                        <div className="counter-controls">
+                          <button type="button" disabled={rooms <= 1} onClick={() => setRooms(rooms - 1)}>-</button>
+                          <span>{rooms}</span>
+                          <button type="button" disabled={rooms >= 8} onClick={() => setRooms(rooms + 1)}>+</button>
+                        </div>
+                      </div>
+
+                      <div className="passenger-row">
+                        <div className="passenger-info">
+                          <span className="passenger-type">{t('adults', lang)}</span>
+                        </div>
+                        <div className="counter-controls">
+                          <button type="button" disabled={adults <= 1} onClick={() => setAdults(adults - 1)}>-</button>
+                          <span>{adults}</span>
+                          <button type="button" disabled={adults >= 16} onClick={() => setAdults(adults + 1)}>+</button>
+                        </div>
+                      </div>
+
+                      <div className="passenger-row">
+                        <div className="passenger-info">
+                          <span className="passenger-type">{t('children', lang)}</span>
+                        </div>
+                        <div className="counter-controls">
+                          <button type="button" disabled={children <= 0} onClick={() => setChildren(children - 1)}>-</button>
+                          <span>{children}</span>
+                          <button type="button" disabled={children >= 10} onClick={() => setChildren(children + 1)}>+</button>
+                        </div>
+                      </div>
+                    </div>
+                    <button type="button" className="passenger-cabin-done" onClick={() => setIsOpen(false)}>
+                      {t('done', lang)}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="search-input-group">
+                <label>&nbsp;</label>
+                <button type="submit" className="search-btn" style={{ width: '100%' }}>
+                  <Icons.Search />
+                  <span>{t('searchHotels', lang)}</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    // --- Hotel Map Component using Leaflet ---
+    function HotelMap({ hotels, selectedHotel, onSelectHotel, cityCenter }) {
+      const mapContainerRef = React.useRef(null);
+      const mapInstanceRef = React.useRef(null);
+      const markersRef = React.useRef([]);
+
+      useEffect(() => {
+        if (!mapContainerRef.current) return;
+
+        if (!mapInstanceRef.current) {
+          mapInstanceRef.current = L.map(mapContainerRef.current).setView(cityCenter, 13);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          }).addTo(mapInstanceRef.current);
+        } else {
+          mapInstanceRef.current.setView(cityCenter, 13);
+        }
+
+        const map = mapInstanceRef.current;
+
+        markersRef.current.forEach(marker => map.removeLayer(marker));
+        markersRef.current = [];
+
+        hotels.forEach(hotel => {
+          const marker = L.marker([hotel.lat, hotel.lng])
+            .addTo(map)
+            .bindPopup(`
+              <div style="font-family: var(--font-sans); padding: 0.25rem;">
+                <h5 style="margin: 0 0 0.25rem 0; font-size: 0.95rem; font-weight: 800;">${hotel.name}</h5>
+                <p style="margin: 0 0 0.5rem 0; font-size: 0.75rem; color: var(--text-muted);">${hotel.area}</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                  <strong style="color: var(--primary); font-size: 0.95rem;">NT$${hotel.price.toLocaleString()}</strong>
+                  <span style="color: var(--warning); font-size: 0.85rem;">⭐️ ${hotel.rating}</span>
+                </div>
+              </div>
+            `);
+
+          marker.on('click', () => {
+            onSelectHotel(hotel);
+          });
+
+          markersRef.current.push(marker);
+        });
+
+        setTimeout(() => {
+          map.invalidateSize();
+        }, 100);
+
+      }, [hotels, cityCenter]);
+
+      useEffect(() => {
+        if (selectedHotel && mapInstanceRef.current) {
+          mapInstanceRef.current.setView([selectedHotel.lat, selectedHotel.lng], 15);
+          const idx = hotels.findIndex(h => h.id === selectedHotel.id);
+          if (idx !== -1 && markersRef.current[idx]) {
+            markersRef.current[idx].openPopup();
+          }
+        }
+      }, [selectedHotel, hotels]);
+
+      return (
+        <div
+          ref={mapContainerRef}
+          id="hotel-map"
+          style={{ height: '100%', minHeight: '400px', width: '100%', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)' }}
+        ></div>
+      );
+    }
+
+    // --- Hotel Results Component ---
+    function HotelResults({ searchQuery, hotels, onBookHotel, selectedHotel, setSelectedHotel, lang = 'zh' }) {
+      const city = searchQuery?.city || 'TPE';
+      const cityCenter = CITY_CENTERS[city] || [25.04, 121.54];
+      const cityName = AIRPORTS.find(a => a.code === city)?.city || city;
+
+      return (
+        <section className="results-section hotels-layout">
+          <div className="hotel-list-pane">
+            <h3 style={{ fontWeight: 800, fontSize: '1.25rem', marginBottom: '0.5rem' }}>
+              {t('hotelResultsTitle', lang, { city: lang === 'zh' && cityName === 'Taipei' ? '台北' : cityName })}
+            </h3>
+
+            {hotels.length > 0 ? (
+              hotels.map(hotel => {
+                const isSelected = selectedHotel?.id === hotel.id;
+                return (
+                  <div
+                    key={hotel.id}
+                    className={`hotel-card ${isSelected ? 'selected' : ''}`}
+                    onClick={() => setSelectedHotel(hotel)}
+                  >
+                    <div className="hotel-card-media" style={{ background: hotel.img }}>
+                      <span style={{ fontSize: '2.5rem' }}>🏨</span>
+                    </div>
+                    <div className="hotel-card-body">
+                      <div className="hotel-card-header">
+                        <h4 className="hotel-card-title">{hotel.name}</h4>
+                        <div className="hotel-card-stars-rating">
+                          <span className="stars">{'★'.repeat(hotel.stars)}</span>
+                          <span className="rating-badge">⭐️ {hotel.rating}</span>
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>• {hotel.area}</span>
+                        </div>
+                        <div className="hotel-card-amenities">
+                          {hotel.amenities.map(amenity => (
+                            <span key={amenity} className="hotel-amenity-pill">
+                              {t(`h_${amenity}`, lang)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="hotel-card-footer">
+                        <div className="hotel-price-box">
+                          <span className="hotel-price-val">NT${hotel.price.toLocaleString()}</span>
+                          <span className="hotel-price-unit">{t('pricePerNight', lang)}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="hotel-book-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onBookHotel(hotel);
+                          }}
+                        >
+                          {t('bookHotel', lang)}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="no-flights-card">
+                <Icons.Hotel />
+                <h3>No Hotels Found</h3>
+              </div>
+            )}
+          </div>
+
+          <div className="hotel-map-pane">
+            <HotelMap
+              hotels={hotels}
+              selectedHotel={selectedHotel}
+              onSelectHotel={setSelectedHotel}
+              cityCenter={cityCenter}
+            />
+          </div>
+        </section>
+      );
+    }
+
+    // --- Hotel Booking Modal and Checkout Component ---
+    function HotelBookingModal({ hotel, searchQuery, onClose, lang = 'zh' }) {
+      const [step, setStep] = useState('form');
+      const [name, setName] = useState('');
+      const [email, setEmail] = useState('');
+      const [passport, setPassport] = useState('');
+
+      const checkInDate = searchQuery?.checkIn || '2026-06-10';
+      const checkOutDate = searchQuery?.checkOut || '2026-06-17';
+      const roomsCount = searchQuery?.rooms || 1;
+      const guestsCount = (searchQuery?.adults || 2) + (searchQuery?.children || 0);
+
+      const nightsCount = useMemo(() => {
+        const inD = new Date(checkInDate);
+        const outD = new Date(checkOutDate);
+        const diffTime = Math.abs(outD - inD);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays || 1;
+      }, [checkInDate, checkOutDate]);
+
+      const basePrice = hotel.price * nightsCount * roomsCount;
+      const taxFee = Math.round(basePrice * 0.1);
+      const serviceFee = 300 * nightsCount * roomsCount;
+      const totalPrice = basePrice + taxFee + serviceFee;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        setStep('loading');
+        setTimeout(() => {
+          setStep('success');
+        }, 1500);
+      };
+
+      if (step === 'loading') {
+        return (
+          <div className="modal-overlay">
+            <div className="modal-card" style={{ maxWidth: '400px', padding: '3rem 2rem', textAlign: 'center' }}>
+              <div className="airline-logo-box" style={{ margin: '0 auto 1.5rem auto', animation: 'spin 1.5s linear infinite', width: '60px', height: '60px', borderRadius: '50%' }}>
+                <Icons.Hotel />
+              </div>
+              <h3 style={{ marginBottom: '0.5rem', fontWeight: 800 }}>{lang === 'zh' ? '確認訂房中' : 'Confirming Reservation'}</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{lang === 'zh' ? '正在為您取得房間保證...' : 'Securing your room guarantee...'}</p>
+            </div>
+          </div>
+        );
+      }
+
+      if (step === 'success') {
+        const pnr = Math.random().toString(36).substring(2, 8).toUpperCase();
+        return (
+          <div className="modal-overlay">
+            <div className="modal-card" style={{ maxWidth: '480px' }}>
+              <div className="modal-header">
+                <h3 className="modal-title">{t('hotelPaid', lang)}</h3>
+                <button type="button" className="close-modal-btn" onClick={onClose} aria-label="Close Confirmation"><Icons.Close /></button>
+              </div>
+              <div className="modal-body success-container">
+                <div className="success-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)' }}>
+                  <Icons.Check />
+                </div>
+                <h4 className="success-title">{lang === 'zh' ? '訂房成功！' : 'Booking Confirmed!'}</h4>
+                <p className="success-subtitle">{t('hotelSuccessDesc', lang, { hotel: hotel.name })}</p>
+
+                <div className="boarding-pass" style={{ background: 'linear-gradient(to bottom, var(--bg-secondary), var(--bg-tertiary))' }}>
+                  <div className="pass-header" style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem', marginBottom: '0.75rem' }}>
+                    <span className="pass-brand">SkyFlow Hotels</span>
+                    <span className="pass-class" style={{ background: 'var(--primary)', color: 'var(--text-white)' }}>CONFIRMED</span>
+                  </div>
+                  <div className="pass-body" style={{ padding: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>{hotel.name}</div>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>📍 {hotel.area}</div>
+
+                    <div className="pass-details-grid">
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{lang === 'zh' ? '房客姓名' : 'Lead Guest'}</span>
+                        <span className="pass-val">{name}</span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{lang === 'zh' ? '入住細節' : 'Stay'}</span>
+                        <span className="pass-val">{roomsCount} {lang === 'zh' ? '間房' : 'Room(s)'}, {nightsCount} {lang === 'zh' ? '晚' : 'Night(s)'}</span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{t('checkInLabel', lang)}</span>
+                        <span className="pass-val">{checkInDate}</span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{t('checkOutLabel', lang)}</span>
+                        <span className="pass-val">{checkOutDate}</span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{lang === 'zh' ? '房客總數' : 'Guests'}</span>
+                        <span className="pass-val">{guestsCount} {lang === 'zh' ? '人' : 'Pax'}</span>
+                      </div>
+                      <div className="pass-detail-item">
+                        <span className="pass-label">{lang === 'zh' ? '確認代號' : 'Confirm Code'}</span>
+                        <span className="pass-val" style={{ fontFamily: 'monospace' }}>{pnr}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="button" className="done-btn" onClick={onClose}>{t('confirm', lang)}</button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="modal-overlay">
+          <div className="modal-card">
+            <div className="modal-header">
+              <h3 className="modal-title">{t('bookHotel', lang)}: {hotel.name}</h3>
+              <button type="button" className="close-modal-btn" onClick={onClose} aria-label="Close Booking"><Icons.Close /></button>
+            </div>
+
+            <form onSubmit={handleSubmit}>
+              <div className="modal-body">
+                <div className="flight-summary-box" style={{ background: 'var(--bg-accent)', color: 'var(--text-primary)' }}>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>{hotel.name}</div>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                      {checkInDate} ➔ {checkOutDate} ({nightsCount} {lang === 'zh' ? '晚' : 'night(s)'}, {roomsCount} {lang === 'zh' ? '間房' : 'room(s)'})
+                    </span>
+                  </div>
+                  <div className="summary-price" style={{ fontSize: '1.15rem' }}>
+                    NT${hotel.price.toLocaleString()} / 晚
+                  </div>
+                </div>
+
+                <div className="booking-form">
+                  <div className="form-group">
+                    <label>{t('passengerInfo', lang)}</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. WANG HSIAO MING"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>{t('email', lang)}</label>
+                      <input
+                        type="email"
+                        placeholder="wang.xiaoming@example.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>{t('passport', lang)}</label>
+                      <input
+                        type="text"
+                        placeholder="310XXXXXX"
+                        value={passport}
+                        onChange={(e) => setPassport(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="price-breakdown-box" style={{ marginTop: '1.5rem', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', padding: '1rem' }}>
+                  <h4 style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.75rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>{lang === 'zh' ? '訂房明細費用 (Price Breakdown)' : 'Price Breakdown'}</h4>
+                  <div className="breakdown-rows" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.85rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{lang === 'zh' ? `飯店基本費用 (NT$${hotel.price.toLocaleString()} x ${nightsCount}晚 x ${roomsCount}房)` : `Hotel Room Base (NT$${hotel.price.toLocaleString()} x ${nightsCount} nights x ${roomsCount} rooms)`}</span>
+                      <span>NT${basePrice.toLocaleString()}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{lang === 'zh' ? '政府稅金與營業稅 (10%)' : 'Government Taxes & VAT (10%)'}</span>
+                      <span>NT${taxFee.toLocaleString()}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{lang === 'zh' ? '服務費 (Service Charge)' : 'Service Surcharges'}</span>
+                      <span>NT${serviceFee.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <div className="footer-pricing">
+                  <span className="footer-pricing-label">{lang === 'zh' ? '應付房費總額 (Total Price)' : 'Total Price (includes taxes & fees)'}</span>
+                  <span className="footer-pricing-val">NT${totalPrice.toLocaleString()}</span>
+                </div>
+                <button type="submit" className="confirm-booking-btn">
+                  {lang === 'zh' ? '確認並安全付款' : 'Secure Booking'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Price Calendar Month mock data generator ---
+    function getMockPricesForMonth(origin, destination) {
+      const seed = origin.charCodeAt(0) + destination.charCodeAt(1);
+      const prices = [];
+      for (let day = 1; day <= 30; day++) {
+        // Semi-random deterministic pricing
+        const price = Math.round(150 + ((seed * day) % 450));
+        prices.push({
+          day,
+          dateStr: `2026-06-${String(day).padStart(2, '0')}`,
+          price
+        });
+      }
+      return prices;
+    }
+
+    // --- Price Calendar Modal Component ---
+    function PriceCalendarModal({ origin, destination, onClose, onSelectDate }) {
+      const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'chart'
+
+      const prices = useMemo(() => {
+        return getMockPricesForMonth(origin, destination);
+      }, [origin, destination]);
+
+      // June 2026 starts on Monday (1). So we pad 1 empty slot at the beginning
+      const calendarPadding = Array.from({ length: 0 }); // Wait, June 1, 2026 is Monday, so Mon is index 0. No padding needed!
+
+      const maxPrice = Math.max(...prices.map(p => p.price));
+
+      const handleDayClick = (dateStr) => {
+        onSelectDate(dateStr);
+        onClose();
+      };
+
+      return (
+        <div className="modal-overlay">
+          <div className="modal-card price-calendar-modal" style={{ maxWidth: '600px' }}>
+            <div className="modal-header">
+              <h3 className="modal-title">Price Calendar & Chart: {origin} ➔ {destination}</h3>
+              <button className="close-modal-btn" onClick={onClose} aria-label="Close Calendar"><Icons.Close /></button>
+            </div>
+
+            <div className="calendar-modal-tabs">
+              <button
+                type="button"
+                className={`calendar-tab-btn ${viewMode === 'calendar' ? 'active' : ''}`}
+                onClick={() => setViewMode('calendar')}
+              >
+                Calendar View
+              </button>
+              <button
+                type="button"
+                className={`calendar-tab-btn ${viewMode === 'chart' ? 'active' : ''}`}
+                onClick={() => setViewMode('chart')}
+              >
+                Chart View
+              </button>
+            </div>
+
+            <div className="modal-body calendar-modal-body">
+              {viewMode === 'calendar' ? (
+                <div className="price-calendar-container">
+                  <div className="calendar-month-name">June 2026</div>
+                  <div className="calendar-grid-header">
+                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <span key={d}>{d}</span>)}
+                  </div>
+                  <div className="calendar-grid-body">
+                    {calendarPadding.map((_, i) => <div key={`pad-${i}`} className="calendar-day-empty"></div>)}
+                    {prices.map(p => {
+                      let priceClass = 'cheap';
+                      if (p.price > 400) priceClass = 'expensive';
+                      else if (p.price > 250) priceClass = 'moderate';
+
+                      return (
+                        <div
+                          key={p.day}
+                          className={`calendar-day-cell ${priceClass}`}
+                          onClick={() => handleDayClick(p.dateStr)}
+                        >
+                          <span className="day-number">{p.day}</span>
+                          <span className="day-price">${p.price}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="calendar-legend-row">
+                    <div className="legend-item"><span className="legend-dot cheap"></span><span>Cheap</span></div>
+                    <div className="legend-item"><span className="legend-dot moderate"></span><span>Moderate</span></div>
+                    <div className="legend-item"><span className="legend-dot expensive"></span><span>Expensive</span></div>
+                  </div>
+                </div>
+              ) : (
+                <div className="price-chart-container">
+                  <div className="chart-title">Daily Price Trends (USD)</div>
+                  <div className="svg-chart-wrapper">
+                    <svg viewBox="0 0 700 200" className="bar-chart-svg" preserveAspectRatio="none">
+                      {prices.map((p, idx) => {
+                        const barWidth = 14;
+                        const gap = 8;
+                        const x = idx * (barWidth + gap) + 20;
+                        const barHeight = (p.price / maxPrice) * 150;
+                        const y = 170 - barHeight;
+
+                        let fillColor = 'var(--success)';
+                        if (p.price > 400) fillColor = 'var(--danger)';
+                        else if (p.price > 250) fillColor = 'var(--warning)';
+
+                        return (
+                          <g key={p.day} className="chart-bar-group" onClick={() => handleDayClick(p.dateStr)} style={{ cursor: 'pointer' }}>
+                            <rect
+                              x={x}
+                              y={y}
+                              width={barWidth}
+                              height={barHeight}
+                              fill={fillColor}
+                              rx="3"
+                            />
+                            <text
+                              x={x + barWidth / 2}
+                              y={190}
+                              textAnchor="middle"
+                              fontSize="9"
+                              fill="var(--text-secondary)"
+                              fontWeight="600"
+                            >
+                              {p.day}
+                            </text>
+                            <title>{`June ${p.day}: $${p.price}`}</title>
+                          </g>
+                        );
+                      })}
+                      <line x1="15" y1="172" x2="685" y2="172" stroke="var(--border-color)" strokeWidth="2" />
+                    </svg>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: '1rem' }}>
+                    Hover over bars to see pricing details. Click on a bar to select that date.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Price Alert Modal Component ---
+    function PriceAlertModal({ origin, destination, onClose }) {
+      const [email, setEmail] = useState('');
+      const [isSubscribed, setIsSubscribed] = useState(false);
+
+      const trendData = useMemo(() => {
+        const seed = origin.charCodeAt(0) + destination.charCodeAt(1);
+        const data = [];
+        for (let i = 0; i < 10; i++) {
+          const price = Math.round(200 + ((seed * (i + 5)) % 300));
+          data.push(price);
+        }
+        return data;
+      }, [origin, destination]);
+
+      const currentPrice = trendData[trendData.length - 1];
+      const lowestPrice = Math.min(...trendData);
+      const isGoodPrice = currentPrice <= lowestPrice * 1.1;
+
+      const handleSubscribe = (e) => {
+        e.preventDefault();
+        setIsSubscribed(true);
+      };
+
+      // Generate SVG path coordinates
+      const svgPath = useMemo(() => {
+        const width = 450;
+        const height = 120;
+        const max = Math.max(...trendData) * 1.1;
+        const min = Math.min(...trendData) * 0.9;
+        const points = trendData.map((val, idx) => {
+          const x = (idx / (trendData.length - 1)) * width + 25;
+          const y = height - ((val - min) / (max - min)) * height + 15;
+          return `${x},${y}`;
+        });
+        return `M ${points.join(' L ')}`;
+      }, [trendData]);
+
+      return (
+        <div className="modal-overlay">
+          <div className="modal-card price-alert-modal" style={{ maxWidth: '500px' }}>
+            <div className="modal-header">
+              <h3 className="modal-title">Track Price Changes: {origin} ➔ {destination}</h3>
+              <button className="close-modal-btn" onClick={onClose} aria-label="Close Alerts"><Icons.Close /></button>
+            </div>
+
+            <div className="modal-body">
+              {isSubscribed ? (
+                <div className="success-container" style={{ padding: '2rem 0' }}>
+                  <div className="success-icon" style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)', margin: '0 auto 1.5rem auto' }}>
+                    <Icons.Check />
+                  </div>
+                  <h4 className="success-title">Price Alert Created!</h4>
+                  <p className="success-subtitle" style={{ marginBottom: 0 }}>
+                    We'll email you at <strong>{email}</strong> when prices for this route drop.
+                  </p>
+                  <button type="button" className="done-btn" onClick={onClose} style={{ marginTop: '1.5rem' }}>Got it</button>
+                </div>
+              ) : (
+                <div className="price-alert-content">
+                  <div className="price-trend-summary" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                    <div>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>CURRENT PRICE</span>
+                      <h4 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--primary)' }}>${currentPrice}</h4>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <span className={`status-badge ${isGoodPrice ? 'success' : 'warning'}`} style={{ padding: '0.3rem 0.8rem', borderRadius: 'var(--radius-full)', fontWeight: 700, fontSize: '0.8rem' }}>
+                        {isGoodPrice ? 'Great Price to Book!' : 'Typical Pricing'}
+                      </span>
+                      <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Compared to past 2 weeks</p>
+                    </div>
+                  </div>
+
+                  <div className="trend-chart-box" style={{ background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', padding: '1rem', marginBottom: '1.5rem' }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '0.5rem' }}>14-Day Price History</span>
+                    <svg viewBox="0 0 500 150" className="trend-line-svg" style={{ width: '100%', height: '120px' }}>
+                      <path
+                        d={svgPath}
+                        fill="none"
+                        stroke="var(--primary)"
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                      />
+                      {trendData.map((val, idx) => {
+                        const width = 450;
+                        const height = 120;
+                        const max = Math.max(...trendData) * 1.1;
+                        const min = Math.min(...trendData) * 0.9;
+                        const x = (idx / (trendData.length - 1)) * width + 25;
+                        const y = height - ((val - min) / (max - min)) * height + 15;
+                        return (
+                          <g key={idx}>
+                            <circle
+                              cx={x}
+                              cy={y}
+                              r={idx === trendData.length - 1 ? 6 : 4}
+                              fill={idx === trendData.length - 1 ? 'var(--secondary)' : 'var(--bg-secondary)'}
+                              stroke={idx === trendData.length - 1 ? 'var(--secondary)' : 'var(--primary)'}
+                              strokeWidth="2"
+                            />
+                          </g>
+                        );
+                      })}
+                      {/* Gridline */}
+                      <line x1="25" y1="140" x2="475" y2="140" stroke="var(--border-color)" strokeWidth="1.5" />
+                    </svg>
+                  </div>
+
+                  <form onSubmit={handleSubscribe} className="alert-subscription-form">
+                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+                      Sign up to receive notifications when flight prices drop on this route.
+                    </p>
+                    <div className="alert-form-row" style={{ display: 'flex', gap: '0.75rem' }}>
+                      <input
+                        type="email"
+                        placeholder="Enter your email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                        style={{ flexGrow: 1, padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', background: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}
+                      />
+                      <button type="submit" className="confirm-booking-btn" style={{ padding: '0.75rem 1.5rem', whiteSpace: 'nowrap' }}>
+                        Create Alert
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Price Health & Trend Banner Component ---
+    function PriceTrendBanner({ origin, destination, flights, isMultiCity }) {
+      const minPrice = useMemo(() => {
+        if (flights.length === 0) return 0;
+        return Math.min(...flights.map(f => f.price));
+      }, [flights]);
+
+      const averagePrice = useMemo(() => {
+        if (isMultiCity) {
+          return 550; // typical multi-city average
+        }
+        const seed = (origin?.charCodeAt(0) || 84) + (destination?.charCodeAt(0) || 80);
+        return 200 + (seed % 3) * 120;
+      }, [origin, destination, isMultiCity]);
+
+      const status = useMemo(() => {
+        if (minPrice === 0) return 'medium';
+        if (minPrice < averagePrice * 0.9) return 'low';
+        if (minPrice > averagePrice * 1.1) return 'high';
+        return 'medium';
+      }, [minPrice, averagePrice]);
+
+      if (flights.length === 0) return null;
+
+      const cityName = (code) => AIRPORTS.find(a => a.code === code)?.city || code;
+
+      return (
+        <div className="price-trend-banner">
+          <div className={`trend-icon-box ${status}`}>
+            {status === 'low' && (
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <polyline points="23 18 13.5 8.5 8.5 13.5 1 6" />
+                <polyline points="17 18 23 18 23 12" />
+              </svg>
+            )}
+            {status === 'medium' && (
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            )}
+            {status === 'high' && (
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                <polyline points="17 6 23 6 23 12" />
+              </svg>
+            )}
+          </div>
+          <div className="trend-info-content">
+            <h4 className="trend-banner-title">
+              {status === 'low' && <span>🟢 價格分析：票價低於平均 (Low Price Alert)</span>}
+              {status === 'medium' && <span>🟡 價格分析：票價符合常態 (Typical Pricing)</span>}
+              {status === 'high' && <span>🔴 價格分析：票價高於平均 (High Price Warning)</span>}
+            </h4>
+            <p className="trend-banner-desc">
+              {isMultiCity ? (
+                status === 'low'
+                  ? `目前多城市組合最低總價為 $${minPrice}，低於該航線組合歷史均價 $${averagePrice}。推薦立即訂購！`
+                  : `目前多城市組合最低總價為 $${minPrice}，符合歷史均價 $${averagePrice}。`
+              ) : (
+                status === 'low'
+                  ? `目前前往 ${cityName(destination)} 的最低票價為 $${minPrice}，低於歷史均價 $${averagePrice}。是預訂的好時機！`
+                  : status === 'medium'
+                    ? `目前前往 ${cityName(destination)} 的最低票價為 $${minPrice}，與歷史平均票價 $${averagePrice} 相當。`
+                    : `目前前往 ${cityName(destination)} 的最低票價為 $${minPrice}，高於歷史均價 $${averagePrice}。建議建立價格警報持續觀察。`
+              )}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Main Application Component ---
+    function App() {
+      const [theme, setTheme] = useState('light');
+      const [lang, setLang] = useState('zh');
+      const [activeTab, setActiveTab] = useState('flights'); // 'flights' | 'hotels'
+      const [searchQuery, setSearchQuery] = useState(null);
+      const [flights, setFlights] = useState([]);
+      const [isSearched, setIsSearched] = useState(false);
+
+      // Filters states
+      const [priceRange, setPriceRange] = useState(150000);
+      const [selectedStops, setSelectedStops] = useState([0, 1]);
+      const [selectedAirlines, setSelectedAirlines] = useState(AIRLINES.map(a => a.code));
+      const [depTimeFilter, setDepTimeFilter] = useState([]);
+      const [retTimeFilter, setRetTimeFilter] = useState([]);
+
+      // Hotel states
+      const [hotelQuery, setHotelQuery] = useState(null);
+      const [hotelResults, setHotelResults] = useState([]);
+      const [isHotelSearched, setIsHotelSearched] = useState(false);
+      const [selectedHotel, setSelectedHotel] = useState(null);
+      const [bookingHotel, setBookingHotel] = useState(null);
+
+      // Sorting state
+      const [sortBy, setSortBy] = useState('cheapest'); // 'cheapest' | 'fastest' | 'best'
+
+      // Modal/Booking State
+      const [selectedFlight, setSelectedFlight] = useState(null);
+
+      // Price Calendar & Alert Modals State
+      const [isPriceCalendarOpen, setIsPriceCalendarOpen] = useState(false);
+      const [isPriceAlertOpen, setIsPriceAlertOpen] = useState(false);
+      const [calendarRoute, setCalendarRoute] = useState({ origin: 'TPE', destination: 'NRT' });
+
+      // Theme toggle helper
+      const handleToggleTheme = () => {
+        const nextTheme = theme === 'light' ? 'dark' : 'light';
+        setTheme(nextTheme);
+        document.documentElement.setAttribute('data-theme', nextTheme);
+      };
+
+      const handleSearch = (searchData) => {
+        if (searchData.destination === 'ANY') {
+          setFlights([]);
+          setIsSearched(true);
+          return;
+        }
+
+        let generated;
+        if (searchData.tripType === 'multi') {
+          generated = generateMultiCityItineraries(searchData.legs, searchData.cabinClass);
+        } else {
+          generated = generateFlights(
+            searchData.origin,
+            searchData.destination,
+            searchData.departDate,
+            searchData.returnDate,
+            searchData.tripType,
+            searchData.cabinClass
+          );
+        }
+        setFlights(generated);
+        setIsSearched(true);
+
+        // Adjust filter defaults dynamically based on results
+        if (generated.length > 0) {
+          const maxPrice = Math.max(...generated.map(f => f.price));
+          setPriceRange(maxPrice);
+        }
+      };
+
+      // Find the absolute maximum price from current results for filter limits
+      const maxPriceLimit = useMemo(() => {
+        if (flights.length === 0) return 150000;
+        return Math.max(...flights.map(f => f.price));
+      }, [flights]);
+
+      const handleClearFilters = () => {
+        setPriceRange(maxPriceLimit);
+        setSelectedStops([0, 1]);
+        setSelectedAirlines(AIRLINES.map(a => a.code));
+        setDepTimeFilter([]);
+        setRetTimeFilter([]);
+      };
+
+      const handleToggleLang = () => {
+        setLang(prev => prev === 'zh' ? 'en' : 'zh');
+      };
+
+      const handleHotelSearch = (hotelData) => {
+        setHotelQuery(hotelData);
+        const results = getHotelsForCity(hotelData.city);
+        setHotelResults(results);
+        setIsHotelSearched(true);
+        setSelectedHotel(results[0] || null);
+      };
+
+      // Filtering & Sorting calculations
+      const processedFlights = useMemo(() => {
+        let result = [...flights];
+
+        // Apply filters
+        result = result.filter(f => f.price <= priceRange);
+
+        result = result.filter(f => {
+          if (f.isMultiCity) {
+            const stopsOk = f.segments.every(seg => selectedStops.includes(seg.stops));
+            const airlineOk = f.segments.every(seg => selectedAirlines.includes(seg.airline.code));
+            return stopsOk && airlineOk;
+          } else {
+            return selectedStops.includes(f.stops) && selectedAirlines.includes(f.airline.code);
+          }
+        });
+
+        // Time filters
+        const timeMatchesPeriod = (timeStr, period) => {
+          if (!timeStr) return false;
+          const hour = parseInt(timeStr.split(':')[0], 10);
+          if (period === 'morning') return hour >= 5 && hour < 12;
+          if (period === 'afternoon') return hour >= 12 && hour < 18;
+          if (period === 'evening') return (hour >= 18 && hour < 24) || (hour >= 0 && hour < 5);
+          return false;
+        };
+
+        if (depTimeFilter.length > 0) {
+          result = result.filter(f => {
+            if (f.isMultiCity) {
+              return depTimeFilter.some(period => timeMatchesPeriod(f.segments[0].departureTime, period));
+            }
+            return depTimeFilter.some(period => timeMatchesPeriod(f.departureTime, period));
+          });
+        }
+
+        if (retTimeFilter.length > 0 && searchQuery?.tripType === 'round') {
+          result = result.filter(f => {
+            return retTimeFilter.some(period => timeMatchesPeriod(f.returnDepartureTime, period));
+          });
+        }
+
+        // Apply sorting
+        if (sortBy === 'cheapest') {
+          result.sort((a, b) => a.price - b.price);
+        } else if (sortBy === 'fastest') {
+          result.sort((a, b) => {
+            const getDuration = (fl) => fl.isMultiCity ? fl.segments.reduce((sum, s) => sum + s.durationMinutes, 0) : fl.durationMinutes;
+            return getDuration(a) - getDuration(b);
+          });
+        } else if (sortBy === 'best') {
+          result.sort((a, b) => {
+            const getDuration = (fl) => fl.isMultiCity ? fl.segments.reduce((sum, s) => sum + s.durationMinutes, 0) : fl.durationMinutes;
+            return (a.price + getDuration(a) * 2.5) - (b.price + getDuration(b) * 2.5);
+          });
+        }
+
+        return result;
+      }, [flights, priceRange, selectedStops, selectedAirlines, sortBy]);
+
+      const getItineraryDuration = (f) => {
+        if (!f) return '';
+        if (f.isMultiCity) {
+          const totalMins = f.segments.reduce((sum, s) => sum + s.durationMinutes, 0);
+          const hours = Math.floor(totalMins / 60);
+          const mins = totalMins % 60;
+          return `${hours}h ${mins}m`;
+        }
+        return f.duration;
+      };
+
+      const getItineraryDurationMinutes = (f) => {
+        if (!f) return 0;
+        if (f.isMultiCity) {
+          return f.segments.reduce((sum, s) => sum + s.durationMinutes, 0);
+        }
+        return f.durationMinutes;
+      };
+
+      // Dynamic price and duration calculations for the sort tabs
+      const cheapestFlight = useMemo(() => {
+        if (flights.length === 0) return null;
+        return [...flights].sort((a, b) => a.price - b.price)[0];
+      }, [flights]);
+
+      const fastestFlight = useMemo(() => {
+        if (flights.length === 0) return null;
+        return [...flights].sort((a, b) => getItineraryDurationMinutes(a) - getItineraryDurationMinutes(b))[0];
+      }, [flights]);
+
+      const bestFlight = useMemo(() => {
+        if (flights.length === 0) return null;
+        return [...flights].sort((a, b) => (a.price + getItineraryDurationMinutes(a) * 2.5) - (b.price + getItineraryDurationMinutes(b) * 2.5))[0];
+      }, [flights]);
+
+      const handleOpenCalendar = (orig, dest) => {
+        setCalendarRoute({ origin: orig, destination: dest });
+        setIsPriceCalendarOpen(true);
+      };
+
+      const handleSelectCalendarDate = (dateStr) => {
+        if (searchQuery) {
+          const updated = { ...searchQuery, departDate: dateStr };
+          setSearchQuery(updated);
+          handleSearch(updated);
+        } else {
+          const newQuery = {
+            origin: calendarRoute.origin,
+            destination: calendarRoute.destination,
+            departDate: dateStr,
+            returnDate: '2026-06-17',
+            tripType: 'round',
+            adults: 1,
+            children: 0,
+            infants: 0,
+            cabinClass: 'Economy'
+          };
+          setSearchQuery(newQuery);
+          handleSearch(newQuery);
+        }
+      };
+
+      const handleSelectEverywhereDestination = (destCode) => {
+        const updated = {
+          ...searchQuery,
+          destination: destCode
+        };
+        setSearchQuery(updated);
+        handleSearch(updated);
+      };
+
+      return (
+        <div className="app-container">
+          <Navbar theme={theme} onToggleTheme={handleToggleTheme} lang={lang} onToggleLang={handleToggleLang} />
+
+          <main className="main-content">
+            <section className="hero-section">
+              <div className="hero-overlay"></div>
+              <h1 className="hero-title">{t('heroTitle', lang)}</h1>
+              <p className="hero-subtitle">{t('heroSubtitle', lang)}</p>
+            </section>
+
+            <div className="search-container">
+              {/* Main tab switcher Flights / Hotels */}
+              <div className="main-tab-switcher">
+                <button
+                  type="button"
+                  className={`main-tab-btn ${activeTab === 'flights' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('flights');
+                    setIsSearched(false);
+                  }}
+                >
+                  <Icons.Plane />
+                  <span>{t('flightsTab', lang)}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`main-tab-btn ${activeTab === 'hotels' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('hotels');
+                    setIsHotelSearched(false);
+                  }}
+                >
+                  <Icons.Hotel />
+                  <span>{t('hotelsTab', lang)}</span>
+                </button>
+              </div>
+
+              {activeTab === 'flights' ? (
+                <SearchForm
+                  searchState={searchQuery}
+                  setOuterSearch={setSearchQuery}
+                  onSearchSubmit={handleSearch}
+                  onOpenCalendar={handleOpenCalendar}
+                  lang={lang}
+                />
+              ) : (
+                <HotelSearchForm
+                  searchQuery={hotelQuery}
+                  onSearchSubmit={handleHotelSearch}
+                  lang={lang}
+                />
+              )}
+            </div>
+
+            {activeTab === 'flights' && isSearched && (
+              searchQuery?.destination === 'ANY' ? (
+                <div className="results-container-everywhere">
+                  <EverywhereGrid onSelectDestination={handleSelectEverywhereDestination} lang={lang} />
+                </div>
+              ) : (
+                <section className="results-section">
+                  <FilterSidebar
+                    maxPriceLimit={maxPriceLimit}
+                    priceRange={priceRange}
+                    setPriceRange={setPriceRange}
+                    selectedStops={selectedStops}
+                    setSelectedStops={setSelectedStops}
+                    selectedAirlines={selectedAirlines}
+                    setSelectedAirlines={setSelectedAirlines}
+                    depTimeFilter={depTimeFilter}
+                    setDepTimeFilter={setDepTimeFilter}
+                    retTimeFilter={retTimeFilter}
+                    setRetTimeFilter={setRetTimeFilter}
+                    tripType={searchQuery?.tripType}
+                    onClearAll={handleClearFilters}
+                    lang={lang}
+                  />
+
+                  <div className="flights-main-area">
+                    <PriceTrendBanner
+                      origin={searchQuery?.origin}
+                      destination={searchQuery?.destination}
+                      flights={flights}
+                      isMultiCity={searchQuery?.tripType === 'multi'}
+                    />
+
+                    {/* Price Grid Matrix */}
+                    <PriceMatrix
+                      flights={flights}
+                      selectedAirlines={selectedAirlines}
+                      setSelectedAirlines={setSelectedAirlines}
+                      selectedStops={selectedStops}
+                      setSelectedStops={setSelectedStops}
+                      lang={lang}
+                    />
+
+                    {/* Results header with Track Prices */}
+                    <div className="results-header-bar">
+                      <span className="results-count">
+                        {t('showingFlights', lang, { processed: processedFlights.length, total: flights.length })}
+                      </span>
+                      <button
+                        type="button"
+                        className="track-prices-trigger"
+                        onClick={() => setIsPriceAlertOpen(true)}
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ stroke: 'var(--primary)' }}>
+                          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                        </svg>
+                        <span>{t('trackPrices', lang)}</span>
+                      </button>
+                    </div>
+
+                    {/* Skyscanner-style Sort Tabs */}
+                    <div className="skyscanner-sort-tabs">
+                      <button
+                        type="button"
+                        className={`sort-tab-item ${sortBy === 'cheapest' ? 'active' : ''}`}
+                        onClick={() => setSortBy('cheapest')}
+                      >
+                        <span className="tab-label">{t('cheapest', lang)}</span>
+                        <span className="tab-price">
+                          {cheapestFlight ? `NT$${cheapestFlight.price.toLocaleString()}` : '—'}
+                        </span>
+                        <span className="tab-duration">
+                          {cheapestFlight ? cheapestFlight.duration : '—'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`sort-tab-item ${sortBy === 'best' ? 'active' : ''}`}
+                        onClick={() => setSortBy('best')}
+                      >
+                        <span className="tab-label">{t('best', lang)}</span>
+                        <span className="tab-price">
+                          {bestFlight ? `NT$${bestFlight.price.toLocaleString()}` : '—'}
+                        </span>
+                        <span className="tab-duration">
+                          {bestFlight ? bestFlight.duration : '—'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`sort-tab-item ${sortBy === 'fastest' ? 'active' : ''}`}
+                        onClick={() => setSortBy('fastest')}
+                      >
+                        <span className="tab-label">{t('fastest', lang)}</span>
+                        <span className="tab-price">
+                          {fastestFlight ? `NT$${fastestFlight.price.toLocaleString()}` : '—'}
+                        </span>
+                        <span className="tab-duration">
+                          {fastestFlight ? fastestFlight.duration : '—'}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Cards display list */}
+                    <div className="flight-list">
+                      {processedFlights.length > 0 ? (
+                        processedFlights.map(flight => (
+                          <FlightCard
+                            key={flight.id}
+                            flight={flight}
+                            tripType={searchQuery?.tripType}
+                            returnDateStr={searchQuery?.returnDate}
+                            onSelect={setSelectedFlight}
+                            lang={lang}
+                          />
+                        ))
+                      ) : (
+                        <div className="no-flights-card">
+                          <Icons.Plane />
+                          <h3>{t('noFlightsMatch', lang)}</h3>
+                          <p style={{ marginTop: '0.5rem' }}>{t('tryBroadening', lang)}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              )
+            )}
+
+            {activeTab === 'hotels' && isHotelSearched && (
+              <HotelResults
+                searchQuery={hotelQuery}
+                hotels={hotelResults}
+                selectedHotel={selectedHotel}
+                setSelectedHotel={setSelectedHotel}
+                onBookHotel={setBookingHotel}
+                lang={lang}
+              />
+            )}
+          </main>
+
+          {selectedFlight && (
+            <BookingModal
+              bookingData={selectedFlight}
+              tripType={searchQuery?.tripType}
+              returnDateStr={searchQuery?.returnDate}
+              adultsCount={searchQuery?.adults || 1}
+              childrenCount={searchQuery?.children || 0}
+              infantsCount={searchQuery?.infants || 0}
+              onClose={() => setSelectedFlight(null)}
+              lang={lang}
+            />
+          )}
+
+          {bookingHotel && (
+            <HotelBookingModal
+              hotel={bookingHotel}
+              searchQuery={hotelQuery}
+              onClose={() => setBookingHotel(null)}
+              lang={lang}
+            />
+          )}
+
+          {isPriceCalendarOpen && (
+            <PriceCalendarModal
+              origin={calendarRoute.origin}
+              destination={calendarRoute.destination}
+              onClose={() => setIsPriceCalendarOpen(false)}
+              onSelectDate={handleSelectCalendarDate}
+              lang={lang}
+            />
+          )}
+
+          {isPriceAlertOpen && (
+            <PriceAlertModal
+              origin={searchQuery?.origin || 'TPE'}
+              destination={searchQuery?.destination || 'NRT'}
+              onClose={() => setIsPriceAlertOpen(false)}
+              lang={lang}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // --- Render React App in Root Element ---
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+
+</html>
